@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS Quest — เรียนคอมพิวเตอร์แบบ RPG</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b14;
+  --bg2: #0d1220;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1e2d45;
+  --border2: #253550;
+  --gold: #ffd700;
+  --gold2: #ffaa00;
+  --cyan: #00e5ff;
+  --cyan2: #00b8d4;
+  --green: #00e676;
+  --red: #ff5252;
+  --purple: #e040fb;
+  --text: #e8f4fd;
+  --text2: #8faac4;
+  --xp-color: #ffd700;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Sarabun', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Animated star bg */
+body::before {
+  content:'';
+  position: fixed; inset:0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(0,229,255,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(224,64,251,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.02) 0%, transparent 70%);
+  pointer-events:none; z-index:0;
+}
+
+/* Scanlines */
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+  pointer-events:none; z-index:1;
+}
+
+.wrap { position:relative; z-index:2; max-width:900px; margin:0 auto; padding:0 16px 60px; }
+
+/* ===== SCREENS ===== */
+.screen { display:none; animation: fadeUp 0.4s ease; }
+.screen.active { display:block; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+/* ===== HEADER ===== */
+.top-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 16px 0 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+  gap:12px; flex-wrap:wrap;
+}
+.logo {
+  font-family:'Orbitron',monospace;
+  font-weight:900; font-size:20px;
+  background: linear-gradient(135deg, var(--cyan), var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  letter-spacing:2px;
+}
+.player-bar {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+}
+.player-name-display {
+  font-size:13px; color:var(--text2);
+}
+.player-name-display span { color:var(--gold); font-weight:700; }
+.level-badge {
+  background: linear-gradient(135deg,#1a2235,#253550);
+  border:1px solid var(--gold2);
+  border-radius:20px; padding:4px 12px;
+  display:flex; align-items:center; gap:6px;
+  font-size:13px;
+}
+.level-badge .lv { font-family:'Orbitron',monospace; font-size:11px; color:var(--gold); font-weight:700; }
+.xp-bar-wrap {
+  width:120px; height:8px;
+  background:#1a2235; border-radius:4px; overflow:hidden;
+  border:1px solid var(--border);
+}
+.xp-bar { height:100%; background:linear-gradient(90deg,var(--gold2),var(--gold)); border-radius:4px; transition:width 0.6s ease; }
+.xp-text { font-size:11px; color:var(--gold2); font-family:'Orbitron',monospace; }
+
+/* ===== WELCOME SCREEN ===== */
+.welcome-hero {
+  text-align:center;
+  padding: 60px 20px 40px;
+}
+.hero-icon {
+  font-size:72px; margin-bottom:16px;
+  display:block;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+.hero-title {
+  font-family:'Orbitron',monospace;
+  font-size:clamp(28px,6vw,52px);
+  font-weight:900; line-height:1.1;
+  margin-bottom:8px;
+  background: linear-gradient(135deg,var(--cyan),#ffffff,var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.hero-sub {
+  font-size:16px; color:var(--text2);
+  margin-bottom:40px; line-height:1.7;
+}
+.name-input-wrap {
+  display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+  margin-bottom:32px;
+}
+.name-input {
+  background: var(--surface);
+  border: 2px solid var(--border2);
+  border-radius:10px; padding:12px 18px;
+  color:var(--text); font-size:16px; font-family:'Sarabun',sans-serif;
+  width:260px; outline:none; transition:border-color 0.2s;
+}
+.name-input:focus { border-color:var(--cyan); }
+.btn-start {
+  background: linear-gradient(135deg,var(--cyan2),var(--cyan));
+  border:none; border-radius:10px; padding:12px 28px;
+  color:#000; font-size:16px; font-weight:800;
+  font-family:'Sarabun',sans-serif;
+  cursor:pointer; transition:all 0.2s;
+  box-shadow: 0 0 20px rgba(0,229,255,0.3);
+}
+.btn-start:hover { transform:translateY(-2px); box-shadow:0 0 30px rgba(0,229,255,0.5); }
+.stats-row {
+  display:flex; gap:16px; justify-content:center; flex-wrap:wrap;
+  margin-top:8px;
+}
+.stat-chip {
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:8px; padding:10px 20px; text-align:center;
+}
+.stat-chip .num { font-family:'Orbitron',monospace; font-size:22px; font-weight:700; color:var(--cyan); }
+.stat-chip .lbl { font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* ===== MAIN MENU ===== */
+.section-title {
+  font-family:'Orbitron',monospace; font-size:16px;
+  color:var(--cyan); letter-spacing:1px; margin-bottom:16px;
+  text-transform:uppercase;
+  display:flex; align-items:center; gap:8px;
+}
+.section-title::before {
+  content:''; display:block; width:3px; height:18px;
+  background:var(--cyan); border-radius:2px;
+}
+.menu-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:32px; }
+.menu-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:22px 18px;
+  cursor:pointer; transition:all 0.25s;
+  position:relative; overflow:hidden;
+  text-align:center;
+}
+.menu-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:var(--card-color,var(--cyan));
+  transform:scaleX(0); transition:transform 0.25s; transform-origin:left;
+}
+.menu-card:hover { border-color:rgba(0,229,255,0.4); transform:translateY(-3px); box-shadow:0 8px 30px rgba(0,0,0,0.4); }
+.menu-card:hover::before { transform:scaleX(1); }
+.menu-card .mc-icon { font-size:36px; margin-bottom:10px; display:block; }
+.menu-card .mc-title { font-weight:800; font-size:16px; margin-bottom:6px; }
+.menu-card .mc-desc { font-size:12px; color:var(--text2); line-height:1.5; }
+.menu-card .mc-badge {
+  position:absolute; top:10px; right:10px;
+  background:var(--card-color,var(--cyan));
+  color:#000; font-size:10px; font-weight:800;
+  padding:2px 7px; border-radius:10px;
+  font-family:'Orbitron',monospace;
+}
+
+/* ===== WORLD MAP ===== */
+.worlds-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+.world-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:16px; padding:22px; cursor:pointer;
+  transition:all 0.25s; position:relative; overflow:hidden;
+}
+.world-card::after {
+  content:''; position:absolute; inset:0;
+  background:var(--world-color,rgba(0,229,255,0.05));
+  opacity:0; transition:opacity 0.25s;
+  pointer-events:none;
+}
+.world-card:hover::after { opacity:1; }
+.world-card:hover { transform:translateY(-3px); border-color:rgba(255,255,255,0.15); }
+.world-card.locked { opacity:0.45; cursor:not-allowed; }
+.world-card.locked:hover { transform:none; }
+.world-icon { font-size:40px; margin-bottom:12px; }
+.world-name { font-weight:800; font-size:18px; margin-bottom:6px; }
+.world-desc { font-size:13px; color:var(--text2); margin-bottom:14px; line-height:1.6; }
+.world-meta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.world-questions { font-size:12px; color:var(--text2); }
+.world-stars { display:flex; gap:2px; }
+.world-star { font-size:16px; }
+.world-star.filled { color:var(--gold); }
+.world-star.empty { color:var(--border2); }
+.lock-icon { position:absolute; top:12px; right:12px; font-size:20px; }
+.xp-reward {
+  background:rgba(255,215,0,0.1); border:1px solid rgba(255,215,0,0.25);
+  border-radius:6px; padding:3px 9px; font-size:11px; color:var(--gold);
+  font-family:'Orbitron',monospace; font-weight:700;
+}
+
+/* ===== QUIZ ===== */
+.quiz-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:24px; flex-wrap:wrap; gap:12px;
+}
+.quiz-world-label {
+  display:flex; align-items:center; gap:8px;
+  font-size:15px; font-weight:700;
+}
+.quiz-progress-wrap { display:flex; gap:6px; align-items:center; }
+.q-dot {
+  width:10px; height:10px; border-radius:50%;
+  background:var(--border2); transition:all 0.3s;
+}
+.q-dot.done { background:var(--green); }
+.q-dot.current { background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+.q-dot.wrong { background:var(--red); }
+.timer-ring {
+  position:relative; width:52px; height:52px; flex-shrink:0;
+}
+.timer-ring svg { transform:rotate(-90deg); }
+.timer-ring circle.bg { fill:none; stroke:var(--border); stroke-width:4; }
+.timer-ring circle.fg { fill:none; stroke:var(--cyan); stroke-width:4; stroke-linecap:round; transition:stroke-dashoffset 1s linear, stroke 0.3s; }
+.timer-num {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',monospace; font-size:14px; font-weight:700;
+  color:var(--cyan);
+}
+.question-card {
+  background:var(--surface); border:2px solid var(--border);
+  border-radius:18px; padding:28px; margin-bottom:18px;
+  transition:border-color 0.3s;
+}
+.question-card.correct { border-color:var(--green); background:rgba(0,230,118,0.05); }
+.question-card.wrong { border-color:var(--red); background:rgba(255,82,82,0.05); }
+.q-num { font-size:12px; color:var(--text2); margin-bottom:12px; font-family:'Orbitron',monospace; letter-spacing:0.5px; }
+.q-text { font-size:18px; font-weight:700; line-height:1.6; margin-bottom:6px; }
+.q-hint { font-size:13px; color:var(--text2); margin-bottom:20px; }
+.answers-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media(max-width:500px){ .answers-grid { grid-template-columns:1fr; } }
+.ans-btn {
+  background:var(--surface2); border:2px solid var(--border);
+  border-radius:12px; padding:14px 16px;
+  color:var(--text); font-size:14px; font-weight:600;
+  font-family:'Sarabun',sans-serif;
+  cursor:pointer; text-align:left; line-height:1.5;
+  transition:all 0.2s; position:relative; overflow:hidden;
+}
+.ans-btn:hover:not(:disabled) { border-color:var(--cyan2); background:rgba(0,229,255,0.06); transform:translateY(-1px); }
+.ans-btn:disabled { cursor:default; }
+.ans-btn.correct { border-color:var(--green); background:rgba(0,230,118,0.12); color:var(--green); }
+.ans-btn.wrong { border-color:var(--red); background:rgba(255,82,82,0.12); color:var(--red); }
+.ans-btn .ans-letter {
+  font-family:'Orbitron',monospace; font-size:10px; font-weight:700;
+  color:var(--text2); margin-right:8px;
+}
+.ans-btn.correct .ans-letter { color:var(--green); }
+.ans-btn.wrong .ans-letter { color:var(--red); }
+
+/* AI Explain box */
+.ai-explain {
+  background:var(--surface); border:1px solid rgba(224,64,251,0.3);
+  border-radius:14px; padding:18px; margin-top:14px;
+  display:none; animation:fadeUp 0.3s ease;
+}
+.ai-explain.show { display:block; }
+.ai-explain-header { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+.ai-label { font-size:12px; font-weight:700; color:var(--purple); font-family:'Orbitron',monospace; letter-spacing:1px; }
+.ai-text { font-size:14px; line-height:1.8; color:var(--text); }
+.ai-loading { display:flex; gap:6px; align-items:center; color:var(--text2); font-size:13px; }
+.ai-dot { width:7px; height:7px; background:var(--purple); border-radius:50%; animation:pulse 1.2s ease infinite; }
+.ai-dot:nth-child(2) { animation-delay:0.2s; }
+.ai-dot:nth-child(3) { animation-delay:0.4s; }
+@keyframes pulse { 0%,100%{opacity:0.3;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
+
+.quiz-nav { display:flex; gap:10px; margin-top:18px; justify-content:flex-end; flex-wrap:wrap; }
+.btn { border-radius:10px; padding:11px 22px; font-size:14px; font-weight:700; font-family:'Sarabun',sans-serif; cursor:pointer; border:none; transition:all 0.2s; }
+.btn-primary { background:linear-gradient(135deg,var(--cyan2),var(--cyan)); color:#000; }
+.btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,229,255,0.3); }
+.btn-secondary { background:var(--surface2); border:1px solid var(--border2); color:var(--text); }
+.btn-secondary:hover { border-color:var(--cyan2); }
+.btn-gold { background:linear-gradient(135deg,var(--gold2),var(--gold)); color:#000; }
+.btn-gold:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(255,215,0,0.3); }
+.btn:disabled { opacity:0.4; cursor:not-allowed; transform:none !important; }
+
+/* ===== RESULT ===== */
+.result-screen { text-align:center; padding:40px 20px; }
+.result-icon { font-size:80px; margin-bottom:16px; display:block; animation:float 3s ease-in-out infinite; }
+.result-title { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; margin-bottom:8px; }
+.result-sub { font-size:15px; color:var(--text2); margin-bottom:32px; }
+.result-stats { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-bottom:32px; }
+.result-stat {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:16px 24px; text-align:center; min-width:100px;
+}
+.result-stat .r-num { font-family:'Orbitron',monospace; font-size:26px; font-weight:700; margin-bottom:4px; }
+.result-stat .r-lbl { font-size:12px; color:var(--text2); }
+.stars-result { display:flex; gap:8px; justify-content:center; margin-bottom:24px; }
+.star-big { font-size:40px; transition:transform 0.5s; }
+.star-big.earned { color:var(--gold); animation:starPop 0.5s ease; }
+.star-big.empty { color:var(--border2); filter:grayscale(1); }
+@keyframes starPop { 0%{transform:scale(0)rotate(-30deg)} 70%{transform:scale(1.3)rotate(5deg)} 100%{transform:scale(1)rotate(0)} }
+
+/* XP Float animation */
+.xp-float {
+  position:fixed; font-family:'Orbitron',monospace;
+  font-size:20px; font-weight:900; color:var(--gold);
+  text-shadow:0 0 10px var(--gold); pointer-events:none;
+  z-index:999; animation:floatAway 1.5s ease forwards;
+}
+@keyframes floatAway { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-80px)} }
+
+/* Level-up banner */
+.levelup-banner {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+  background:linear-gradient(135deg,#1a2235,#253550);
+  border:2px solid var(--gold); border-radius:20px;
+  padding:30px 50px; text-align:center; z-index:1000;
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  pointer-events:none;
+}
+.levelup-banner.show { transform:translate(-50%,-50%) scale(1); }
+.levelup-banner h2 { font-family:'Orbitron',monospace; font-size:24px; color:var(--gold); }
+
+/* ===== PROGRESS ===== */
+.progress-overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:28px; }
+.prog-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px;
+}
+.prog-card .pc-label { font-size:12px; color:var(--text2); margin-bottom:8px; }
+.prog-card .pc-val { font-family:'Orbitron',monospace; font-size:28px; font-weight:700; margin-bottom:6px; }
+.prog-card .pc-sub { font-size:12px; color:var(--text2); }
+.skill-bars { display:flex; flex-direction:column; gap:14px; }
+.skill-bar-item { }
+.skill-bar-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:14px; }
+.skill-bar-pct { font-family:'Orbitron',monospace; font-size:12px; color:var(--text2); }
+.skill-bar-track { height:10px; background:var(--surface2); border-radius:5px; overflow:hidden; }
+.skill-bar-fill { height:100%; border-radius:5px; transition:width 1s ease; }
+
+/* ===== LEADERBOARD ===== */
+.lb-list { display:flex; flex-direction:column; gap:8px; }
+.lb-item {
+  display:flex; align-items:center; gap:14px;
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:14px 18px; transition:all 0.2s;
+}
+.lb-item.me { border-color:var(--cyan); background:rgba(0,229,255,0.04); }
+.lb-item:hover { border-color:var(--border2); }
+.lb-rank {
+  font-family:'Orbitron',monospace; font-size:16px; font-weight:900;
+  min-width:36px; text-align:center;
+}
+.lb-rank.r1 { color:var(--gold); }
+.lb-rank.r2 { color:#c0c0c0; }
+.lb-rank.r3 { color:#cd7f32; }
+.lb-avatar { font-size:26px; }
+.lb-info { flex:1; }
+.lb-name { font-weight:700; font-size:15px; }
+.lb-level { font-size:12px; color:var(--text2); }
+.lb-score { font-family:'Orbitron',monospace; font-size:16px; font-weight:700; color:var(--gold); }
+.lb-me-tag { font-size:10px; color:var(--cyan); font-weight:700; background:rgba(0,229,255,0.1); padding:2px 7px; border-radius:10px; margin-left:6px; }
+
+/* BADGE GRID */
+.badge-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; margin-top:28px; }
+.badge-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:16px; text-align:center; transition:all 0.2s;
+}
+.badge-card.unlocked { border-color:rgba(255,215,0,0.35); background:rgba(255,215,0,0.04); }
+.badge-card.unlocked:hover { transform:translateY(-2px); }
+.badge-card.locked { opacity:0.4; filter:grayscale(1); }
+.badge-icon { font-size:32px; margin-bottom:8px; }
+.badge-name { font-size:12px; font-weight:700; margin-bottom:3px; }
+.badge-desc { font-size:11px; color:var(--text2); line-height:1.4; }
+
+/* NAV BAR bottom */
+.bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  background:rgba(8,11,20,0.95); backdrop-filter:blur(12px);
+  border-top:1px solid var(--border);
+  display:flex; z-index:50;
+}
+.bnav-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10px 4px 12px; cursor:pointer; transition:all 0.2s;
+  color:var(--text2); gap:3px; border:none; background:transparent;
+  font-family:'Sarabun',sans-serif;
+}
+.bnav-btn:hover, .bnav-btn.active { color:var(--cyan); }
+.bnav-btn .bnav-icon { font-size:20px; }
+.bnav-btn .bnav-label { font-size:10px; font-weight:600; }
+.bnav-btn.active .bnav-icon { filter:drop-shadow(0 0 6px var(--cyan)); }
+
+/* TOAST */
+.toast {
+  position:fixed; top:20px; right:20px;
+  background:var(--surface2); border:1px solid var(--border2);
+  border-radius:10px; padding:12px 18px;
+  font-size:14px; z-index:200; max-width:280px;
+  animation:slideIn 0.3s ease, slideOut 0.3s ease 2.7s forwards;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5);
+}
+.toast.success { border-color:rgba(0,230,118,0.4); }
+.toast.error { border-color:rgba(255,82,82,0.4); }
+@keyframes slideIn { from{opacity:0;transform:translateX(60px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideOut { from{opacity:1} to{opacity:0} }
+
+/* ===== USER PERSONA ===== */
+.ps-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:8px; }
+.ps-header { display:flex; gap:14px; align-items:center; margin-bottom:16px; }
+.ps-icon { font-size:32px; }
+.ps-title { font-weight:800; font-size:16px; }
+.ps-sub { font-size:12px; color:var(--text2); margin-top:2px; }
+.ps-quote { font-size:15px; line-height:1.8; color:var(--text); font-style:italic; border-left:3px solid var(--cyan); padding-left:14px; margin-bottom:16px; }
+.ps-points { display:flex; flex-direction:column; gap:8px; }
+.ps-point { display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.6; }
+.ps-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:6px; }
+.persona-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+.persona-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; transition:all 0.2s; }
+.persona-card.primary { border-color:rgba(0,229,255,0.3); background:rgba(0,229,255,0.03); }
+.persona-card:hover { transform:translateY(-2px); }
+.persona-avatar { font-size:44px; margin-bottom:10px; display:block; text-align:center; }
+.persona-name { font-weight:800; font-size:17px; text-align:center; margin-bottom:8px; }
+.persona-role-chip { font-size:10px; font-weight:700; padding:3px 10px; border-radius:12px; background:rgba(0,229,255,0.12); color:var(--cyan); border:1px solid rgba(0,229,255,0.25); width:fit-content; margin:0 auto 14px; display:block; text-align:center; }
+.secondary-chip { background:rgba(255,215,0,0.12); color:var(--gold); border-color:rgba(255,215,0,0.25); }
+.tertiary-chip { background:rgba(224,64,251,0.12); color:var(--purple); border-color:rgba(224,64,251,0.25); }
+.persona-section-title { font-size:11px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; margin-top:12px; }
+.persona-info-row { display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid var(--border); color:var(--text2); }
+.persona-info-row span:last-child { color:var(--text); font-weight:600; }
+.persona-tag-row { display:flex; flex-wrap:wrap; gap:6px; }
+.ptag { font-size:11px; padding:3px 9px; border-radius:10px; }
+.ptag.goal { background:rgba(0,230,118,0.1); color:var(--green); border:1px solid rgba(0,230,118,0.2); }
+.ptag.pain { background:rgba(255,82,82,0.1); color:var(--red); border:1px solid rgba(255,82,82,0.2); }
+.persona-quote { font-size:12px; color:var(--text2); font-style:italic; margin-top:14px; padding:10px 12px; background:var(--surface2); border-radius:8px; border-left:2px solid var(--border2); }
+.hmw-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+.hmw-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; }
+.hmw-icon { font-size:26px; margin-bottom:10px; }
+.hmw-text { font-size:13px; line-height:1.7; margin-bottom:10px; }
+.hmw-answer { font-size:12px; color:var(--cyan); font-weight:600; padding:6px 10px; background:rgba(0,229,255,0.06); border-radius:6px; }
+
+/* ===== UI MOCKUP ===== */
+.flow-diagram { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; text-align:center; margin-bottom:8px; }
+.flow-node { display:inline-block; background:var(--surface2); border:1px solid var(--border2); border-radius:8px; padding:8px 16px; font-size:13px; font-weight:600; }
+.flow-node.start { border-color:var(--cyan); color:var(--cyan); background:rgba(0,229,255,0.08); }
+.flow-node.sub { font-size:11px; padding:6px 10px; }
+.flow-arrow { color:var(--text2); font-size:18px; margin:6px 0; display:block; }
+.flow-row { display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin:4px 0; }
+.flow-branch { display:flex; flex-direction:column; align-items:center; }
+.mockup-scroll { display:flex; gap:16px; overflow-x:auto; padding-bottom:12px; }
+.mockup-scroll::-webkit-scrollbar { height:4px; }
+.mockup-frame { flex-shrink:0; text-align:center; }
+.mockup-label { font-size:12px; color:var(--text2); margin-bottom:8px; font-weight:600; }
+.mf-phone { width:140px; background:var(--bg2); border:2px solid var(--border2); border-radius:20px; overflow:hidden; height:280px; display:flex; flex-direction:column; box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+.mf-status-bar { height:10px; background:var(--surface2); flex-shrink:0; }
+.mf-topbar { display:flex; justify-content:space-between; align-items:center; padding:5px 8px; background:var(--surface); flex-shrink:0; }
+.mf-logo-sm { width:40px; height:8px; background:linear-gradient(90deg,var(--cyan),var(--gold)); border-radius:4px; }
+.mf-xp-sm { width:30px; height:8px; background:var(--border2); border-radius:4px; }
+.mf-timer-sm { font-size:14px; }
+.mf-content { flex:1; padding:10px 8px; overflow:hidden; display:flex; flex-direction:column; gap:6px; }
+.mf-bottomnav { display:flex; background:var(--surface); border-top:1px solid var(--border); flex-shrink:0; }
+.mf-bn { flex:1; text-align:center; font-size:10px; padding:5px 2px; color:var(--text2); }
+.mf-bn.active { color:var(--cyan); }
+.mf-hero-icon { font-size:28px; text-align:center; }
+.mf-title-block { height:12px; background:linear-gradient(90deg,var(--cyan),var(--gold)); border-radius:4px; margin:4px 10px; }
+.mf-sub-block { height:8px; background:var(--border2); border-radius:4px; margin:0 16px; }
+.mf-input-mock { height:22px; background:var(--surface2); border:1px solid var(--border2); border-radius:6px; margin:4px 4px; }
+.mf-btn-mock { text-align:center; border-radius:8px; padding:7px; font-size:10px; font-weight:700; margin:2px 4px; }
+.primary-mock { background:linear-gradient(135deg,var(--cyan2),var(--cyan)); color:#000; }
+.mf-chips-row { display:flex; gap:4px; }
+.mf-chip { flex:1; height:28px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; }
+.mf-section-label { height:8px; background:var(--border2); border-radius:4px; width:60%; }
+.mf-world-card { display:flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:7px 8px; }
+.mf-world-card.c1 { border-color:rgba(0,229,255,0.3); }
+.mf-world-card.c2 { border-color:rgba(0,230,118,0.3); }
+.mf-world-card.locked-mock { opacity:0.4; }
+.mf-wc-icon { font-size:14px; flex-shrink:0; }
+.mf-wc-lines { flex:1; display:flex; flex-direction:column; gap:4px; }
+.mf-wc-lines div { height:5px; background:var(--border2); border-radius:3px; }
+.mf-wc-lines div:first-child { width:70%; }
+.mf-qdots-row { display:flex; gap:4px; justify-content:center; }
+.mf-qdot { width:8px; height:8px; border-radius:50%; background:var(--border2); }
+.mf-qdot.done { background:var(--green); } .mf-qdot.cur { background:var(--cyan); }
+.mf-question-box { background:var(--surface2); border-radius:8px; padding:8px; }
+.mf-q-line { height:7px; background:var(--border2); border-radius:3px; margin-bottom:5px; }
+.mf-q-line.long { width:100%; } .mf-q-line.medium { width:70%; } .mf-q-line.short { width:50%; }
+.mf-ans-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+.mf-ans { background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:5px 6px; font-size:8px; color:var(--text2); }
+.mf-ans.correct-mock { border-color:var(--green); color:var(--green); background:rgba(0,230,118,0.1); }
+.mf-ai-box { background:rgba(224,64,251,0.08); border:1px solid rgba(224,64,251,0.2); border-radius:6px; padding:5px 7px; font-size:8px; color:var(--purple); }
+.mf-stat-row { display:flex; gap:4px; }
+.mf-stat-box { flex:1; background:var(--surface2); border-radius:6px; padding:6px 4px; text-align:center; }
+.mf-stat-num { font-family:'Orbitron',monospace; font-size:11px; font-weight:700; }
+.mf-skill-rows { display:flex; flex-direction:column; gap:5px; }
+.mf-skill-row { display:flex; gap:5px; align-items:center; }
+.mf-skill-label { width:30px; height:6px; background:var(--border2); border-radius:3px; flex-shrink:0; }
+.mf-skill-bar { height:6px; border-radius:3px; flex-shrink:0; }
+.mf-badge-row { display:flex; gap:5px; }
+.mf-badge { font-size:16px; } .mf-badge.locked-b { filter:grayscale(1); opacity:0.4; }
+.mf-sensor-card { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.mf-status-chip { font-size:7px; padding:2px 5px; border-radius:6px; }
+.active-chip { background:rgba(0,230,118,0.15); color:var(--green); }
+.mf-val-box { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:4px; text-align:center; font-size:8px; color:var(--text2); }
+.mf-mic-wave { height:24px; background:var(--surface); border-radius:5px; margin-top:6px; }
+.mf-stars-row { font-size:14px; color:var(--gold); letter-spacing:2px; margin:6px 0; }
+.mf-check-rows { display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
+.mf-check-row { display:flex; align-items:center; gap:5px; }
+.mf-checkbox { width:10px; height:10px; border:1px solid var(--border2); border-radius:2px; flex-shrink:0; }
+.mf-checkbox.checked { background:var(--cyan); border-color:var(--cyan); }
+.mf-textarea-mock { height:30px; background:var(--surface2); border:1px solid var(--border2); border-radius:5px; margin-bottom:6px; }
+.mf-btn-sm { font-size:8px; padding:3px 7px; background:var(--surface); border:1px solid var(--border2); border-radius:4px; color:var(--text2); }
+.design-system-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+.ds-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; }
+.ds-title { font-weight:700; font-size:11px; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; }
+.ds-colors { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.ds-color { border-radius:8px; padding:8px 10px; font-size:10px; display:flex; flex-direction:column; gap:2px; color:#fff; font-weight:600; }
+.ds-type-rows { display:flex; flex-direction:column; gap:10px; }
+.ds-type-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); }
+.ds-type-label { font-size:10px; color:var(--text2); text-align:right; flex-shrink:0; }
+.ds-comp-list { display:flex; flex-direction:column; gap:10px; }
+
+/* ===== SENSOR ===== */
+.sensor-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px;
+}
+.sensor-header { display:flex; gap:14px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+.sensor-icon-wrap { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.sensor-name { font-weight:800; font-size:15px; }
+.sensor-desc { font-size:12px; color:var(--text2); margin-top:2px; }
+.sensor-header > *:last-child { margin-left:auto; }
+.sensor-status { font-size:11px; font-family:'Orbitron',monospace; padding:3px 9px; border-radius:10px; background:var(--surface2); color:var(--text2); border:1px solid var(--border); }
+.sensor-status.active { background:rgba(0,230,118,0.12); color:var(--green); border-color:rgba(0,230,118,0.3); }
+.sensor-values { display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:10px; margin-bottom:14px; }
+.sensor-val-item { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px; text-align:center; }
+.svi-label { font-size:11px; color:var(--text2); margin-bottom:4px; font-family:'Orbitron',monospace; }
+.svi-num { font-family:'Orbitron',monospace; font-size:15px; font-weight:700; color:var(--cyan); }
+.shake-zone {
+  background:var(--surface2); border:2px dashed var(--border2); border-radius:12px;
+  padding:24px; text-align:center; cursor:pointer; transition:all 0.2s; margin-bottom:10px;
+  font-size:15px; font-weight:700;
+}
+.shake-zone:hover, .shake-zone.shaking { border-color:var(--cyan); background:rgba(0,229,255,0.05); }
+.shake-zone.boom { border-color:var(--gold); background:rgba(255,215,0,0.08); animation:boom 0.3s ease; }
+@keyframes boom { 0%{transform:scale(1)} 50%{transform:scale(1.04)} 100%{transform:scale(1)} }
+.shake-score-row { display:flex; align-items:center; gap:8px; }
+.shake-score { font-family:'Orbitron',monospace; font-size:22px; font-weight:900; color:var(--gold); }
+.tilt-visual-wrap { display:flex; flex-direction:column; align-items:center; margin-top:10px; }
+.tilt-box {
+  width:160px; height:160px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:50%; position:relative; overflow:hidden;
+}
+.tilt-dot {
+  width:20px; height:20px; background:var(--cyan); border-radius:50%;
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  transition:top 0.1s, left 0.1s;
+  box-shadow:0 0 10px var(--cyan);
+}
+.tilt-crosshair-h, .tilt-crosshair-v {
+  position:absolute; background:rgba(255,255,255,0.08);
+}
+.tilt-crosshair-h { top:50%; left:0; right:0; height:1px; transform:translateY(-50%); }
+.tilt-crosshair-v { left:50%; top:0; bottom:0; width:1px; transform:translateX(-50%); }
+.mic-bars {
+  display:flex; align-items:flex-end; gap:3px; height:70px;
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+  margin-bottom:10px; overflow:hidden;
+}
+.mic-bar-item { flex:1; border-radius:2px; background:var(--cyan); transition:height 0.08s; min-height:2px; }
+.mic-level-row { display:flex; align-items:center; gap:10px; }
+.mic-level-bar-wrap { flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+.mic-level-bar { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--green),var(--gold),var(--red)); width:0%; transition:width 0.1s; }
+.mic-db { font-family:'Orbitron',monospace; font-size:12px; color:var(--text2); min-width:50px; text-align:right; }
+
+/* ===== FEEDBACK ===== */
+.fb-form-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; }
+.fb-form-title { font-weight:800; font-size:16px; margin-bottom:18px; }
+.fb-field { margin-bottom:18px; }
+.fb-label { font-size:13px; color:var(--text2); margin-bottom:8px; display:block; font-weight:600; }
+.fb-input {
+  width:100%; background:var(--surface2); border:1px solid var(--border2); border-radius:8px;
+  padding:10px 14px; color:var(--text); font-family:'Sarabun',sans-serif; font-size:14px;
+  outline:none; transition:border-color 0.2s;
+}
+.fb-input:focus { border-color:var(--cyan); }
+.fb-textarea { resize:vertical; min-height:80px; }
+.star-rating { display:flex; gap:6px; margin-bottom:6px; }
+.fb-star { font-size:28px; color:var(--border2); cursor:pointer; transition:all 0.15s; }
+.fb-star.lit { color:var(--gold); text-shadow:0 0 8px var(--gold2); }
+.fb-star:hover { transform:scale(1.2); }
+.fb-rating-label { font-size:12px; color:var(--text2); }
+.fb-check-group { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.fb-check { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; color:var(--text2); }
+.fb-check input { accent-color:var(--cyan); width:15px; height:15px; }
+.fb-check:hover { color:var(--text); }
+.fb-difficulty-row { display:flex; gap:8px; flex-wrap:wrap; }
+.fb-diff-btn {
+  padding:7px 14px; border-radius:8px; font-size:13px; cursor:pointer;
+  background:var(--surface2); border:1px solid var(--border); color:var(--text2); transition:all 0.2s;
+}
+.fb-diff-btn.selected, .fb-diff-btn:hover { border-color:var(--cyan); color:var(--cyan); background:rgba(0,229,255,0.06); }
+.fb-report-summary {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:14px;
+}
+.fb-summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-bottom:14px; }
+.fb-summary-stat { text-align:center; }
+.fb-summary-num { font-family:'Orbitron',monospace; font-size:24px; font-weight:700; margin-bottom:4px; }
+.fb-summary-label { font-size:11px; color:var(--text2); }
+.fb-progress-row { margin-top:12px; }
+.fb-progress-label { font-size:13px; margin-bottom:6px; display:flex; justify-content:space-between; }
+.fb-progress-track { height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; margin-bottom:8px; }
+.fb-progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--cyan2),var(--cyan)); transition:width 0.5s; }
+.fb-entries { display:flex; flex-direction:column; gap:10px; }
+.fb-entry {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px;
+  animation:fadeUp 0.3s ease;
+}
+.fb-entry-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:6px; }
+.fb-entry-name { font-weight:700; font-size:14px; }
+.fb-entry-stars { color:var(--gold); font-size:14px; letter-spacing:1px; }
+.fb-entry-diff { font-size:11px; padding:2px 8px; border-radius:10px; background:var(--surface2); color:var(--text2); }
+.fb-entry-likes { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; }
+.fb-like-tag { font-size:11px; background:rgba(0,229,255,0.08); border:1px solid rgba(0,229,255,0.2); color:var(--cyan); padding:2px 8px; border-radius:10px; }
+.fb-entry-comment { font-size:13px; color:var(--text2); line-height:1.6; }
+.fb-empty { text-align:center; padding:32px; color:var(--text2); font-size:14px; }
+.fb-goal-bar {
+  margin-top:14px; padding:12px 16px;
+  background:rgba(0,229,255,0.05); border:1px solid rgba(0,229,255,0.15); border-radius:10px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.fb-goal-text { font-size:13px; color:var(--text2); flex:1; }
+.fb-goal-pct { font-family:'Orbitron',monospace; font-size:14px; font-weight:700; color:var(--cyan); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===== WELCOME ===== -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-hero">
+      <span class="hero-icon">🎮</span>
+      <h1 class="hero-title">CS QUEST</h1>
+      <p class="hero-sub">เรียนวิทยาการคำนวณแบบ RPG<br>สะสม XP · ขึ้น Level · แข่งกับเพื่อน!</p>
+      <div class="name-input-wrap">
+        <input class="name-input" id="nameInput" type="text" placeholder="ใส่ชื่อผู้เล่น..." maxlength="20" />
+        <button class="btn-start" onclick="startGame()">▶ เริ่มเลย!</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip"><div class="num">5</div><div class="lbl">โลกการเรียนรู้</div></div>
+        <div class="stat-chip"><div class="num">50</div><div class="lbl">คำถาม</div></div>
+        <div class="stat-chip"><div class="num">AI</div><div class="lbl">อธิบายทุกข้อ</div></div>
+        <div class="stat-chip"><div class="num">🏆</div><div class="lbl">Leaderboard</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP ===== -->
+  <div id="screen-app" class="screen">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="logo">CS QUEST</div>
+      <div class="player-bar">
+        <div class="player-name-display">ผู้เล่น: <span id="displayName">—</span></div>
+        <div class="level-badge">
+          <span class="lv" id="levelDisplay">LV 1</span>
+          <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+          <span class="xp-text" id="xpText">0/100</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORLD MAP -->
+    <div id="page-map" class="page active">
+      <div class="section-title">🗺️ เลือกโลกที่จะเผชิญ</div>
+      <div class="worlds-grid" id="worldsGrid"></div>
+    </div>
+
+    <!-- QUIZ PAGE -->
+    <div id="page-quiz" class="page" style="display:none">
+      <div class="quiz-header">
+        <div class="quiz-world-label">
+          <span id="quizWorldIcon">🌐</span>
+          <span id="quizWorldName">โลกที่ 1</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div class="quiz-progress-wrap" id="qDots"></div>
+          <div class="timer-ring" id="timerRing">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle class="bg" cx="26" cy="26" r="22"/>
+              <circle class="fg" id="timerCircle" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-num" id="timerNum">20</div>
+          </div>
+        </div>
+      </div>
+      <div class="question-card" id="questionCard">
+        <div class="q-num" id="qNum">ข้อ 1 / 10</div>
+        <div class="q-text" id="qText"></div>
+        <div class="q-hint" id="qHint"></div>
+        <div class="answers-grid" id="answersGrid"></div>
+        <div class="ai-explain" id="aiExplain">
+          <div class="ai-explain-header">
+            <span>🤖</span><span class="ai-label">AI อธิบาย</span>
+          </div>
+          <div class="ai-text" id="aiText"></div>
+        </div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn btn-secondary" onclick="goToMap()">← กลับ</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" disabled>ถัดไป →</button>
+      </div>
+    </div>
+
+    <!-- RESULT PAGE -->
+    <div id="page-result" class="page" style="display:none">
+      <div class="result-screen">
+        <span class="result-icon" id="resultIcon">🏆</span>
+        <h2 class="result-title" id="resultTitle">ยอดเยี่ยม!</h2>
+        <p class="result-sub" id="resultSub">คุณผ่านด่านนี้แล้ว</p>
+        <div class="stars-result" id="resultStars"></div>
+        <div class="result-stats">
+          <div class="result-stat"><div class="r-num" id="rScore" style="color:var(--green)">0</div><div class="r-lbl">คะแนน</div></div>
+          <div class="result-stat"><div class="r-num" id="rXP" style="color:var(--gold)">+0</div><div class="r-lbl">XP ได้รับ</div></div>
+          <div class="result-stat"><div class="r-num" id="rTime" style="color:var(--cyan)">0s</div><div class="r-lbl">เวลาเฉลี่ย</div></div>
+          <div class="result-stat"><div class="r-num" id="rAccuracy" style="color:var(--purple)">0%</div><div class="r-lbl">ความแม่น</div></div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="goToMap()">🗺️ แผนที่</button>
+          <button class="btn btn-gold" id="retryBtn" onclick="retryWorld()">🔄 เล่นใหม่</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS PAGE -->
+    <div id="page-progress" class="page" style="display:none">
+      <div class="section-title">📈 ความก้าวหน้าของคุณ</div>
+      <div class="progress-overview" id="progressOverview"></div>
+      <div class="section-title" style="margin-top:8px">🎯 ทักษะแต่ละด้าน</div>
+      <div class="skill-bars" id="skillBars"></div>
+      <div class="section-title" style="margin-top:28px">🎖️ เหรียญตรา</div>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </div>
+
+    <!-- LEADERBOARD PAGE -->
+    <div id="page-leaderboard" class="page" style="display:none">
+      <div class="section-title">🏆 Leaderboard</div>
+      <div class="lb-list" id="lbList"></div>
+    </div>
+
+    <!-- SENSOR PAGE -->
+    <div id="page-sensor" class="page" style="display:none">
+      <div class="section-title">📡 Sensor Lab</div>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.7">ทดลองใช้ Sensor ของอุปกรณ์จริง — เขย่า ขยับ พูดใส่ไมค์ แล้วดูผลลัพธ์!</p>
+
+      <!-- Accelerometer -->
+      <div class="sensor-card" id="sensorAccel">
+        <div class="sensor-header">
+          <div class="sensor-icon-wrap" style="background:rgba(0,229,255,0.12)">📳</div>
+          <div>
+            <div class="sensor-name">Accelerometer</div>
+            <div class="sensor-desc">ตรวจจับการเคลื่อนที่และการเขย่า</div>
+          </div>
+          <div class="sensor-status" id="accelStatus">รอ...</div>
+        </div>
+        <div class="sensor-values" id="accelValues">
+          <div class="sensor-val-item"><div class="svi-label">X</div><div class="svi-num" id="accelX">0.00</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Y</div><div class="svi-num" id="accelY">0.00</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Z</div><div class="svi-num" id="accelZ">0.00</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Force</div><div class="svi-num" id="accelForce" style="color:var(--gold)">0.00</div></div>
+        </div>
+        <div class="shake-zone" id="shakeZone">
+          <span id="shakeText">📱 เขย่าอุปกรณ์หรือคลิกที่นี่!</span>
+        </div>
+        <div class="shake-score-row">
+          <span style="font-size:13px;color:var(--text2)">คะแนนเขย่า:</span>
+          <span class="shake-score" id="shakeScore">0</span>
+          <span style="font-size:12px;color:var(--text2)">/ เป้าหมาย 20</span>
+        </div>
+      </div>
+
+      <!-- Device Orientation -->
+      <div class="sensor-card" id="sensorOrient" style="margin-top:16px">
+        <div class="sensor-header">
+          <div class="sensor-icon-wrap" style="background:rgba(0,230,118,0.12)">🧭</div>
+          <div>
+            <div class="sensor-name">Device Orientation</div>
+            <div class="sensor-desc">ทิศทางการเอียงอุปกรณ์ Alpha/Beta/Gamma</div>
+          </div>
+          <div class="sensor-status" id="orientStatus">รอ...</div>
+        </div>
+        <div class="sensor-values" id="orientValues">
+          <div class="sensor-val-item"><div class="svi-label">Alpha α</div><div class="svi-num" id="orientAlpha">0°</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Beta β</div><div class="svi-num" id="orientBeta">0°</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Gamma γ</div><div class="svi-num" id="orientGamma">0°</div></div>
+        </div>
+        <div class="tilt-visual-wrap">
+          <div class="tilt-box" id="tiltBox">
+            <div class="tilt-dot" id="tiltDot"></div>
+            <div class="tilt-crosshair-h"></div>
+            <div class="tilt-crosshair-v"></div>
+          </div>
+          <div style="font-size:12px;color:var(--text2);text-align:center;margin-top:8px">เอียงอุปกรณ์เพื่อเลื่อนจุด</div>
+        </div>
+      </div>
+
+      <!-- Microphone -->
+      <div class="sensor-card" id="sensorMic" style="margin-top:16px">
+        <div class="sensor-header">
+          <div class="sensor-icon-wrap" style="background:rgba(255,215,0,0.12)">🎙️</div>
+          <div>
+            <div class="sensor-name">Microphone / เสียง</div>
+            <div class="sensor-desc">วัดระดับเสียงจาก Microphone</div>
+          </div>
+          <button class="btn btn-secondary" id="micBtn" onclick="toggleMic()" style="padding:6px 14px;font-size:12px">เปิดไมค์</button>
+        </div>
+        <div class="mic-bars" id="micBars">
+          <div style="font-size:13px;color:var(--text2);text-align:center;padding:20px">กด "เปิดไมค์" แล้วพูดหรือส่งเสียง</div>
+        </div>
+        <div class="mic-level-row">
+          <span style="font-size:13px;color:var(--text2)">ระดับเสียง:</span>
+          <div class="mic-level-bar-wrap"><div class="mic-level-bar" id="micLevelBar"></div></div>
+          <span class="mic-db" id="micDb">— dB</span>
+        </div>
+      </div>
+
+      <!-- Geolocation -->
+      <div class="sensor-card" id="sensorGeo" style="margin-top:16px">
+        <div class="sensor-header">
+          <div class="sensor-icon-wrap" style="background:rgba(224,64,251,0.12)">📍</div>
+          <div>
+            <div class="sensor-name">GPS / Geolocation</div>
+            <div class="sensor-desc">ตำแหน่งพิกัด Latitude / Longitude</div>
+          </div>
+          <button class="btn btn-secondary" id="geoBtn" onclick="getLocation()" style="padding:6px 14px;font-size:12px">ขอตำแหน่ง</button>
+        </div>
+        <div class="sensor-values" id="geoValues">
+          <div class="sensor-val-item"><div class="svi-label">Latitude</div><div class="svi-num" id="geoLat">—</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Longitude</div><div class="svi-num" id="geoLng">—</div></div>
+          <div class="sensor-val-item"><div class="svi-label">Accuracy</div><div class="svi-num" id="geoAcc">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEEDBACK PAGE -->
+    <div id="page-feedback" class="page" style="display:none">
+      <div class="section-title">📝 User Feedback</div>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.7">ทดสอบแอปกับผู้ใช้จริงและเก็บ Feedback — ต้องทดสอบอย่างน้อย 5 คน</p>
+
+      <!-- Form -->
+      <div class="fb-form-card" id="fbFormCard">
+        <div class="fb-form-title">📋 แบบฟอร์ม Feedback</div>
+        <div class="fb-field">
+          <label class="fb-label">ชื่อผู้ทดสอบ</label>
+          <input class="fb-input" id="fbName" type="text" placeholder="ชื่อ หรือ นักเรียนคนที่..." maxlength="30"/>
+        </div>
+        <div class="fb-field">
+          <label class="fb-label">ความพึงพอใจโดยรวม</label>
+          <div class="star-rating" id="starRating">
+            <span class="fb-star" data-v="1" onclick="setRating(1)">★</span>
+            <span class="fb-star" data-v="2" onclick="setRating(2)">★</span>
+            <span class="fb-star" data-v="3" onclick="setRating(3)">★</span>
+            <span class="fb-star" data-v="4" onclick="setRating(4)">★</span>
+            <span class="fb-star" data-v="5" onclick="setRating(5)">★</span>
+          </div>
+          <div class="fb-rating-label" id="fbRatingLabel">เลือกคะแนน</div>
+        </div>
+        <div class="fb-field">
+          <label class="fb-label">ด้านที่ชอบ</label>
+          <div class="fb-check-group" id="fbLikes">
+            <label class="fb-check"><input type="checkbox" value="quiz"> Quiz มีความท้าทาย</label>
+            <label class="fb-check"><input type="checkbox" value="ai"> AI อธิบายเข้าใจง่าย</label>
+            <label class="fb-check"><input type="checkbox" value="level"> ระบบ Level/XP สนุก</label>
+            <label class="fb-check"><input type="checkbox" value="design"> ดีไซน์สวยงาม</label>
+            <label class="fb-check"><input type="checkbox" value="sensor"> Sensor น่าสนใจ</label>
+            <label class="fb-check"><input type="checkbox" value="lb"> Leaderboard กระตุ้นแข่งขัน</label>
+          </div>
+        </div>
+        <div class="fb-field">
+          <label class="fb-label">ข้อเสนอแนะ / ปัญหาที่พบ</label>
+          <textarea class="fb-input fb-textarea" id="fbComment" placeholder="พิมพ์ความคิดเห็น..." rows="3"></textarea>
+        </div>
+        <div class="fb-field">
+          <label class="fb-label">ความยากของเนื้อหา</label>
+          <div class="fb-difficulty-row">
+            <span class="fb-diff-btn" data-v="1" onclick="setDiff(1)">😊 ง่ายมาก</span>
+            <span class="fb-diff-btn" data-v="2" onclick="setDiff(2)">🙂 พอดี</span>
+            <span class="fb-diff-btn" data-v="3" onclick="setDiff(3)">😤 ยาก</span>
+            <span class="fb-diff-btn" data-v="4" onclick="setDiff(4)">😵 ยากมาก</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="submitFeedback()">💾 บันทึก Feedback</button>
+      </div>
+
+      <!-- Report -->
+      <div style="margin-top:28px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+          <div class="section-title" style="margin-bottom:0">📊 Test Report</div>
+          <div style="display:flex;gap:8px">
+            <span id="fbCount" style="font-size:13px;color:var(--text2)">0 / 5 คน</span>
+            <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px" onclick="clearFeedback()">ล้างข้อมูล</button>
+          </div>
+        </div>
+        <div class="fb-report-summary" id="fbReportSummary"></div>
+        <div class="fb-entries" id="fbEntries"></div>
+      </div>
+    </div>
+
+    <!-- USER PERSONA PAGE -->
+    <div id="page-persona" class="page" style="display:none">
+      <div class="section-title">👥 User Persona & Problem Statement</div>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.7">กลุ่มเป้าหมายของแอป CS Quest และปัญหาที่แอปนี้แก้ไข</p>
+
+      <!-- Problem Statement -->
+      <div class="ps-card">
+        <div class="ps-header">
+          <span class="ps-icon">🎯</span>
+          <div>
+            <div class="ps-title">Problem Statement</div>
+            <div class="ps-sub">ปัญหาที่แอปนี้แก้ไข</div>
+          </div>
+        </div>
+        <div class="ps-body">
+          <div class="ps-quote">"นักเรียนมัธยมปลายและนักศึกษาคอมพิวเตอร์ศึกษาขาดแรงจูงใจในการทบทวนเนื้อหาวิทยาการคำนวณ เพราะวิธีเรียนแบบเดิมน่าเบื่อ ไม่มี Feedback ทันที และไม่รู้ว่าตัวเองก้าวหน้าแค่ไหน"</div>
+          <div class="ps-points">
+            <div class="ps-point"><span class="ps-dot" style="background:var(--red)"></span>เนื้อหาคอมพิวเตอร์เป็นนามธรรม จำยาก</div>
+            <div class="ps-point"><span class="ps-dot" style="background:var(--red)"></span>ขาด Immediate Feedback หลังทำแบบทดสอบ</div>
+            <div class="ps-point"><span class="ps-dot" style="background:var(--red)"></span>ไม่มีระบบวัดความก้าวหน้าที่จับต้องได้</div>
+            <div class="ps-point"><span class="ps-dot" style="background:var(--green)"></span><strong>แอปนี้แก้ด้วย:</strong> Gamification + AI อธิบาย + Progress Tracking</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persona Cards -->
+      <div class="section-title" style="margin-top:28px">🧑‍🎓 User Personas</div>
+      <div class="persona-grid">
+
+        <div class="persona-card primary">
+          <div class="persona-avatar">👩‍💻</div>
+          <div class="persona-name">มายด์ · ม.5</div>
+          <div class="persona-role-chip">Primary User</div>
+          <div class="persona-section-title">ข้อมูลพื้นฐาน</div>
+          <div class="persona-info-row"><span>อายุ</span><span>17 ปี</span></div>
+          <div class="persona-info-row"><span>ระดับ</span><span>มัธยมปลาย สายวิทย์-คณิต</span></div>
+          <div class="persona-info-row"><span>อุปกรณ์</span><span>iPhone + MacBook</span></div>
+          <div class="persona-section-title" style="margin-top:14px">🎯 เป้าหมาย</div>
+          <div class="persona-tag-row">
+            <span class="ptag goal">สอบ PAT1 ได้คะแนนดี</span>
+            <span class="ptag goal">เรียน CS ต่อมหาลัย</span>
+            <span class="ptag goal">เข้าใจเรื่อง Algorithm</span>
+          </div>
+          <div class="persona-section-title" style="margin-top:14px">😤 Pain Points</div>
+          <div class="persona-tag-row">
+            <span class="ptag pain">จำศัพท์เทคนิคไม่ได้</span>
+            <span class="ptag pain">ไม่มีแรงจูงใจทบทวน</span>
+            <span class="ptag pain">อยากรู้ว่าตัวเองอ่อนด้านไหน</span>
+          </div>
+          <div class="persona-quote">"อยากรู้ว่าสอบได้กี่เปอร์เซ็นต์และต้องเพิ่มเรื่องอะไร"</div>
+        </div>
+
+        <div class="persona-card">
+          <div class="persona-avatar">👨‍🏫</div>
+          <div class="persona-name">ครูบอส · อาจารย์</div>
+          <div class="persona-role-chip secondary-chip">Secondary User</div>
+          <div class="persona-section-title">ข้อมูลพื้นฐาน</div>
+          <div class="persona-info-row"><span>อายุ</span><span>32 ปี</span></div>
+          <div class="persona-info-row"><span>ตำแหน่ง</span><span>ครูวิทยาการคำนวณ</span></div>
+          <div class="persona-info-row"><span>อุปกรณ์</span><span>Android + Windows PC</span></div>
+          <div class="persona-section-title" style="margin-top:14px">🎯 เป้าหมาย</div>
+          <div class="persona-tag-row">
+            <span class="ptag goal">นักเรียนเข้าใจเนื้อหา</span>
+            <span class="ptag goal">ประเมินผลได้แม่นยำ</span>
+            <span class="ptag goal">ลดภาระตรวจงาน</span>
+          </div>
+          <div class="persona-section-title" style="margin-top:14px">😤 Pain Points</div>
+          <div class="persona-tag-row">
+            <span class="ptag pain">นักเรียนไม่สนใจในชั้นเรียน</span>
+            <span class="ptag pain">ไม่รู้ว่านักเรียนอ่อนด้านไหน</span>
+          </div>
+          <div class="persona-quote">"ถ้ามีระบบให้นักเรียนฝึกเองได้ จะช่วยได้มาก"</div>
+        </div>
+
+        <div class="persona-card">
+          <div class="persona-avatar">🧑‍💼</div>
+          <div class="persona-name">ก้อง · นักศึกษา ปี 1</div>
+          <div class="persona-role-chip tertiary-chip">Tertiary User</div>
+          <div class="persona-section-title">ข้อมูลพื้นฐาน</div>
+          <div class="persona-info-row"><span>อายุ</span><span>19 ปี</span></div>
+          <div class="persona-info-row"><span>ระดับ</span><span>ปริญญาตรี คอมพิวเตอร์</span></div>
+          <div class="persona-info-row"><span>อุปกรณ์</span><span>Android + Laptop</span></div>
+          <div class="persona-section-title" style="margin-top:14px">🎯 เป้าหมาย</div>
+          <div class="persona-tag-row">
+            <span class="ptag goal">ทบทวนพื้นฐาน CS</span>
+            <span class="ptag goal">แข่งกับเพื่อนสนุกๆ</span>
+          </div>
+          <div class="persona-section-title" style="margin-top:14px">😤 Pain Points</div>
+          <div class="persona-tag-row">
+            <span class="ptag pain">ลืมพื้นฐานที่เรียนมาแล้ว</span>
+            <span class="ptag pain">อยากฝึกตอนมีเวลาว่าง</span>
+          </div>
+          <div class="persona-quote">"เล่นระหว่างรอรถ ดีกว่าเล่น TikTok"</div>
+        </div>
+
+      </div>
+
+      <!-- How We Solve -->
+      <div class="section-title" style="margin-top:28px">💡 How Might We...</div>
+      <div class="hmw-grid">
+        <div class="hmw-card"><div class="hmw-icon">🎮</div><div class="hmw-text">ทำให้การทบทวนเนื้อหา CS <strong>สนุกเหมือนเล่นเกม RPG</strong> ได้อย่างไร?</div><div class="hmw-answer">→ ระบบ Level, XP, Badge, Leaderboard</div></div>
+        <div class="hmw-card"><div class="hmw-icon">🤖</div><div class="hmw-text">ช่วยให้นักเรียน <strong>เข้าใจคำตอบที่ผิด</strong> ได้ทันทีอย่างไร?</div><div class="hmw-answer">→ AI อธิบายทุกข้อหลังตอบ</div></div>
+        <div class="hmw-card"><div class="hmw-icon">📈</div><div class="hmw-text">ทำให้นักเรียน <strong>รู้จุดอ่อนตัวเอง</strong> ได้อย่างชัดเจนอย่างไร?</div><div class="hmw-answer">→ Skill Bar แต่ละหัวข้อ + Progress Report</div></div>
+        <div class="hmw-card"><div class="hmw-icon">📡</div><div class="hmw-text">ทำให้แอปน่าสนใจ <strong>มากกว่าแค่ Quiz ธรรมดา</strong> อย่างไร?</div><div class="hmw-answer">→ Sensor Lab ทดลองผ่านอุปกรณ์จริง</div></div>
+      </div>
+    </div>
+
+    <!-- UI MOCKUP PAGE -->
+    <div id="page-mockup" class="page" style="display:none">
+      <div class="section-title">🖼️ UI Wireframe & Mockup</div>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.7">ภาพรวม Flow และ Layout ของแต่ละหน้าจอในแอป CS Quest</p>
+
+      <!-- App Flow -->
+      <div class="section-title" style="font-size:13px;margin-bottom:12px">🔀 App Flow Diagram</div>
+      <div class="flow-diagram">
+        <div class="flow-node start">🚀 Splash / Login</div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-node">🗺️ World Map</div>
+        <div class="flow-row">
+          <div class="flow-branch">
+            <div class="flow-arrow">↙</div>
+            <div class="flow-node sub">📝 Quiz</div>
+            <div class="flow-arrow">↓</div>
+            <div class="flow-node sub">🏆 Result</div>
+          </div>
+          <div class="flow-branch">
+            <div class="flow-arrow">↓</div>
+            <div class="flow-node sub">📈 Progress</div>
+          </div>
+          <div class="flow-branch">
+            <div class="flow-arrow">↘</div>
+            <div class="flow-node sub">📡 Sensor</div>
+          </div>
+        </div>
+        <div class="flow-arrow" style="margin-top:8px">↓ (Bottom Nav)</div>
+        <div class="flow-node">📝 Feedback · 🏆 Leaderboard · 👥 Persona</div>
+      </div>
+
+      <!-- Screen Mockups -->
+      <div class="section-title" style="margin-top:28px;font-size:13px">📱 Screen Wireframes</div>
+      <div class="mockup-scroll">
+
+        <!-- Welcome Screen -->
+        <div class="mockup-frame">
+          <div class="mockup-label">1. Welcome</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-content">
+              <div class="mf-hero-icon">🎮</div>
+              <div class="mf-title-block"></div>
+              <div class="mf-sub-block"></div>
+              <div class="mf-input-mock"></div>
+              <div class="mf-btn-mock primary-mock">▶ เริ่มเลย!</div>
+              <div class="mf-chips-row">
+                <div class="mf-chip"></div><div class="mf-chip"></div><div class="mf-chip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- World Map -->
+        <div class="mockup-frame">
+          <div class="mockup-label">2. World Map</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-topbar">
+              <div class="mf-logo-sm"></div>
+              <div class="mf-xp-sm"></div>
+            </div>
+            <div class="mf-content" style="padding-top:8px">
+              <div class="mf-section-label"></div>
+              <div class="mf-world-card c1"><div class="mf-wc-icon">💻</div><div class="mf-wc-lines"><div></div><div></div></div></div>
+              <div class="mf-world-card c2"><div class="mf-wc-icon">🌐</div><div class="mf-wc-lines"><div></div><div></div></div></div>
+              <div class="mf-world-card c3 locked-mock"><div class="mf-wc-icon">🔒</div><div class="mf-wc-lines"><div></div><div></div></div></div>
+            </div>
+            <div class="mf-bottomnav">
+              <div class="mf-bn active">🗺️</div><div class="mf-bn">📈</div><div class="mf-bn">🏆</div><div class="mf-bn">📡</div><div class="mf-bn">📝</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz -->
+        <div class="mockup-frame">
+          <div class="mockup-label">3. Quiz</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-topbar">
+              <div class="mf-logo-sm"></div>
+              <div class="mf-timer-sm">⏱</div>
+            </div>
+            <div class="mf-content" style="padding-top:8px">
+              <div class="mf-qdots-row"><div class="mf-qdot done"></div><div class="mf-qdot done"></div><div class="mf-qdot cur"></div><div class="mf-qdot"></div><div class="mf-qdot"></div></div>
+              <div class="mf-question-box">
+                <div class="mf-q-line long"></div>
+                <div class="mf-q-line medium"></div>
+              </div>
+              <div class="mf-ans-grid">
+                <div class="mf-ans">A ————</div>
+                <div class="mf-ans">B ————</div>
+                <div class="mf-ans correct-mock">C ✓ ——</div>
+                <div class="mf-ans">D ————</div>
+              </div>
+              <div class="mf-ai-box">🤖 AI อธิบาย...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="mockup-frame">
+          <div class="mockup-label">4. Progress</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-content">
+              <div class="mf-section-label"></div>
+              <div class="mf-stat-row">
+                <div class="mf-stat-box"><div class="mf-stat-num" style="color:var(--gold)">LV3</div></div>
+                <div class="mf-stat-box"><div class="mf-stat-num" style="color:var(--cyan)">480</div></div>
+                <div class="mf-stat-box"><div class="mf-stat-num" style="color:var(--green)">2/5</div></div>
+              </div>
+              <div class="mf-skill-rows">
+                <div class="mf-skill-row"><div class="mf-skill-label"></div><div class="mf-skill-bar" style="width:80%;background:var(--cyan)"></div></div>
+                <div class="mf-skill-row"><div class="mf-skill-label"></div><div class="mf-skill-bar" style="width:60%;background:var(--green)"></div></div>
+                <div class="mf-skill-row"><div class="mf-skill-label"></div><div class="mf-skill-bar" style="width:30%;background:var(--gold)"></div></div>
+              </div>
+              <div class="mf-badge-row">
+                <div class="mf-badge">🌟</div><div class="mf-badge">⚡</div><div class="mf-badge locked-b">🏆</div>
+              </div>
+            </div>
+            <div class="mf-bottomnav">
+              <div class="mf-bn">🗺️</div><div class="mf-bn active">📈</div><div class="mf-bn">🏆</div><div class="mf-bn">📡</div><div class="mf-bn">📝</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sensor -->
+        <div class="mockup-frame">
+          <div class="mockup-label">5. Sensor Lab</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-content">
+              <div class="mf-section-label"></div>
+              <div class="mf-sensor-card">
+                <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+                  <span style="font-size:14px">📳</span><div class="mf-q-line medium" style="margin:0;flex:1"></div>
+                  <div class="mf-status-chip active-chip">พร้อม</div>
+                </div>
+                <div style="display:flex;gap:4px">
+                  <div class="mf-val-box">X</div><div class="mf-val-box">Y</div><div class="mf-val-box">Z</div>
+                </div>
+              </div>
+              <div class="mf-sensor-card" style="margin-top:8px">
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span style="font-size:14px">🎙️</span><div class="mf-q-line medium" style="margin:0;flex:1"></div>
+                  <div class="mf-btn-sm">เปิดไมค์</div>
+                </div>
+                <div class="mf-mic-wave"></div>
+              </div>
+            </div>
+            <div class="mf-bottomnav">
+              <div class="mf-bn">🗺️</div><div class="mf-bn">📈</div><div class="mf-bn">🏆</div><div class="mf-bn active">📡</div><div class="mf-bn">📝</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback -->
+        <div class="mockup-frame">
+          <div class="mockup-label">6. Feedback</div>
+          <div class="mf-phone">
+            <div class="mf-status-bar"></div>
+            <div class="mf-content">
+              <div class="mf-section-label"></div>
+              <div class="mf-sensor-card">
+                <div class="mf-q-line long"></div>
+                <div class="mf-stars-row">★★★★☆</div>
+                <div class="mf-check-rows">
+                  <div class="mf-check-row"><div class="mf-checkbox checked"></div><div class="mf-q-line short" style="margin:0;flex:1"></div></div>
+                  <div class="mf-check-row"><div class="mf-checkbox"></div><div class="mf-q-line short" style="margin:0;flex:1"></div></div>
+                </div>
+                <div class="mf-textarea-mock"></div>
+                <div class="mf-btn-mock primary-mock" style="font-size:9px;padding:5px">💾 บันทึก</div>
+              </div>
+            </div>
+            <div class="mf-bottomnav">
+              <div class="mf-bn">🗺️</div><div class="mf-bn">📈</div><div class="mf-bn">🏆</div><div class="mf-bn">📡</div><div class="mf-bn active">📝</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /mockup-scroll -->
+
+      <!-- Design System -->
+      <div class="section-title" style="margin-top:28px;font-size:13px">🎨 Design System</div>
+      <div class="design-system-grid">
+        <div class="ds-card">
+          <div class="ds-title">Colors</div>
+          <div class="ds-colors">
+            <div class="ds-color" style="background:#00e5ff"><span>#00E5FF</span><span>Primary</span></div>
+            <div class="ds-color" style="background:#ffd700;color:#000"><span>#FFD700</span><span>Gold/XP</span></div>
+            <div class="ds-color" style="background:#00e676;color:#000"><span>#00E676</span><span>Success</span></div>
+            <div class="ds-color" style="background:#ff5252"><span>#FF5252</span><span>Error</span></div>
+            <div class="ds-color" style="background:#e040fb"><span>#E040FB</span><span>AI/Purple</span></div>
+            <div class="ds-color" style="background:#111827"><span>#111827</span><span>Surface</span></div>
+          </div>
+        </div>
+        <div class="ds-card">
+          <div class="ds-title">Typography</div>
+          <div class="ds-type-rows">
+            <div class="ds-type-row"><span style="font-family:'Orbitron',monospace;font-size:18px;font-weight:900;color:var(--cyan)">CS QUEST</span><span class="ds-type-label">Orbitron · Logo/Title</span></div>
+            <div class="ds-type-row"><span style="font-size:16px;font-weight:800">หัวข้อหลัก</span><span class="ds-type-label">Sarabun 800 · 16px</span></div>
+            <div class="ds-type-row"><span style="font-size:14px;font-weight:400">เนื้อหาทั่วไป</span><span class="ds-type-label">Sarabun 400 · 14px</span></div>
+            <div class="ds-type-row"><span style="font-family:'Orbitron',monospace;font-size:12px;color:var(--gold)">123 XP</span><span class="ds-type-label">Orbitron · Numbers</span></div>
+          </div>
+        </div>
+        <div class="ds-card">
+          <div class="ds-title">Components</div>
+          <div class="ds-comp-list">
+            <div class="ds-comp"><div class="ds-comp-ex btn-primary" style="display:inline-block;padding:6px 14px;border-radius:8px;font-size:12px;background:linear-gradient(135deg,var(--cyan2),var(--cyan));color:#000;font-weight:700">Primary Btn</div></div>
+            <div class="ds-comp"><div style="display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border2);border-radius:20px;padding:4px 12px;font-size:11px"><span style="font-family:'Orbitron',monospace;color:var(--gold);font-size:10px">LV 3</span><span style="font-size:10px;color:var(--text2)">Level Badge</span></div></div>
+            <div class="ds-comp"><div style="background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);border-radius:8px;padding:6px 10px;font-size:11px;color:var(--cyan)">World Card</div></div>
+            <div class="ds-comp"><div style="background:rgba(224,64,251,0.08);border:1px solid rgba(224,64,251,0.2);border-radius:8px;padding:6px 10px;font-size:11px;color:var(--purple)">🤖 AI Box</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /screen-app -->
+
+</div><!-- /wrap -->
+
+<!-- Bottom Nav (only in app) -->
+<div class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="bnav-btn active" onclick="showPage('map',this)"><span class="bnav-icon">🗺️</span><span class="bnav-label">แผนที่</span></button>
+  <button class="bnav-btn" onclick="showPage('progress',this)"><span class="bnav-icon">📈</span><span class="bnav-label">Progress</span></button>
+  <button class="bnav-btn" onclick="showPage('leaderboard',this)"><span class="bnav-icon">🏆</span><span class="bnav-label">อันดับ</span></button>
+  <button class="bnav-btn" onclick="showPage('sensor',this)"><span class="bnav-icon">📡</span><span class="bnav-label">Sensor</span></button>
+  <button class="bnav-btn" onclick="showPage('feedback',this)"><span class="bnav-icon">📝</span><span class="bnav-label">Feedback</span></button>
+  <button class="bnav-btn" onclick="showPage('persona',this)"><span class="bnav-icon">👥</span><span class="bnav-label">Persona</span></button>
+  <button class="bnav-btn" onclick="showPage('mockup',this)"><span class="bnav-icon">🖼️</span><span class="bnav-label">Mockup</span></button>
+</div>
+
+<div id="levelupBanner" class="levelup-banner">
+  <div style="font-size:48px;margin-bottom:8px">⬆️</div>
+  <h2>LEVEL UP!</h2>
+  <div id="levelupText" style="color:var(--gold2);font-family:'Orbitron';font-size:20px;margin-top:6px"></div>
+</div>
+
+<script>
+// ===== DATA =====
+const WORLDS = [
+  {
+    id:1, icon:'💻', name:'พื้นฐานคอมพิวเตอร์', color:'rgba(0,229,255,0.08)',
+    desc:'Hardware, Software, Input/Output และประวัติศาสตร์คอมพิวเตอร์',
+    xpReward:80, requiredLevel:1,
+    questions:[
+      { q:'CPU ย่อมาจากอะไร?', hint:'หน่วยประมวลผลกลาง', answers:['Central Processing Unit','Computer Power Unit','Control Processing Unit','Central Power Upgrade'], correct:0,
+        explain:'CPU (Central Processing Unit) คือ "สมอง" ของคอมพิวเตอร์ ทำหน้าที่ประมวลผลคำสั่งทุกอย่างในระบบ ประกอบด้วย ALU (คำนวณ), CU (ควบคุม) และ Registers (เก็บข้อมูลชั่วคราว)' },
+      { q:'อุปกรณ์ใดต่อไปนี้เป็น Input Device?', hint:'อุปกรณ์รับข้อมูล', answers:['Monitor','Printer','Keyboard','Speaker'], correct:2,
+        explain:'Keyboard (คีย์บอร์ด) เป็น Input Device เพราะรับข้อมูลจากผู้ใช้เข้าสู่คอมพิวเตอร์ ส่วน Monitor, Printer, Speaker เป็น Output Device ที่แสดงผลข้อมูล' },
+      { q:'RAM ทำหน้าที่อะไร?', hint:'หน่วยความจำ', answers:['เก็บข้อมูลถาวร','เป็นหน่วยความจำชั่วคราว','ประมวลผลกราฟิก','เชื่อมต่ออินเทอร์เน็ต'], correct:1,
+        explain:'RAM (Random Access Memory) คือหน่วยความจำชั่วคราวที่เก็บข้อมูลขณะที่คอมพิวเตอร์ทำงานอยู่ เมื่อปิดเครื่องข้อมูลจะหายไป ต่างจาก HDD/SSD ที่เก็บถาวร' },
+      { q:'ข้อใดคือ Software?', hint:'โปรแกรมที่จับต้องไม่ได้', answers:['Hard Disk','Microsoft Word','CPU','Keyboard'], correct:1,
+        explain:'Microsoft Word เป็น Software (โปรแกรม) ซึ่งเป็นชุดคำสั่งที่ไม่มีตัวตน ส่วน Hard Disk, CPU, Keyboard เป็น Hardware ที่จับต้องได้' },
+      { q:'ใครถูกขนานนามว่าเป็น "บิดาแห่งคอมพิวเตอร์"?', hint:'นักคณิตศาสตร์ชาวอังกฤษ', answers:['Bill Gates','Steve Jobs','Alan Turing','Charles Babbage'], correct:3,
+        explain:'Charles Babbage ถูกยกย่องเป็น "บิดาแห่งคอมพิวเตอร์" เพราะออกแบบ Analytical Engine เครื่องจักรคำนวณในศตวรรษที่ 19 ส่วน Alan Turing เป็นบิดาของ Computer Science' },
+      { q:'1 Byte มีกี่ Bit?', hint:'หน่วยพื้นฐานข้อมูล', answers:['4 Bit','8 Bit','16 Bit','32 Bit'], correct:1,
+        explain:'1 Byte = 8 Bit เป็นมาตรฐานสากล 1 Bit คือข้อมูลขนาดเล็กที่สุดมีค่า 0 หรือ 1 ลำดับหน่วย: Bit → Byte → KB → MB → GB → TB' },
+      { q:'ระบบเลขฐาน 2 ใช้ตัวเลขอะไร?', hint:'ระบบที่คอมพิวเตอร์ใช้', answers:['0-9','0,1','A-F','0-7'], correct:1,
+        explain:'Binary (ฐาน 2) ใช้แค่ 0 กับ 1 เหมาะกับวงจรไฟฟ้าที่มีสองสถานะ (ปิด/เปิด) เลข 1010 ในฐาน 2 = 10 ในฐาน 10' },
+      { q:'อุปกรณ์ใดเก็บข้อมูลได้มากที่สุด?', hint:'เรียงจากน้อยไปมาก', answers:['USB 8GB','RAM 16GB','HDD 2TB','SSD 512GB'], correct:2,
+        explain:'HDD 2TB มีพื้นที่เก็บข้อมูลมากที่สุด (2 Terabyte) USB 8GB < RAM 16GB < SSD 512GB < HDD 2TB โดยทั่วไป HDD มีราคาต่อ GB ถูกกว่า SSD แต่ช้ากว่า' },
+    ]
+  },
+  {
+    id:2, icon:'🌐', name:'อินเทอร์เน็ตและเครือข่าย', color:'rgba(0,230,118,0.08)',
+    desc:'IP Address, Protocol, Web Browser และความปลอดภัยออนไลน์',
+    xpReward:100, requiredLevel:2,
+    questions:[
+      { q:'HTTP ย่อมาจากอะไร?', hint:'โปรโตคอลสำหรับเว็บ', answers:['HyperText Transfer Protocol','High Tech Transfer Process','HyperText Tracking Protocol','High Transfer Text Protocol'], correct:0,
+        explain:'HTTP (HyperText Transfer Protocol) คือโปรโตคอลสำหรับส่งข้อมูลระหว่าง Web Server กับ Browser ส่วน HTTPS มีการเข้ารหัส SSL/TLS เพิ่มความปลอดภัย' },
+      { q:'IP Address คืออะไร?', hint:'ที่อยู่บนอินเทอร์เน็ต', answers:['ชื่อโดเมนเว็บไซต์','ที่อยู่เฉพาะของอุปกรณ์บนเครือข่าย','รหัสผ่าน WiFi','ความเร็วอินเทอร์เน็ต'], correct:1,
+        explain:'IP Address (Internet Protocol Address) คือตัวเลขที่ระบุตัวตนอุปกรณ์บนเครือข่าย เช่น 192.168.1.1 IPv4 มี 4 ชุดตัวเลข ส่วน IPv6 รองรับอุปกรณ์มากขึ้น' },
+      { q:'WWW ย่อมาจากอะไร?', hint:'เครือข่ายแมงมุมโลก', answers:['World Wide Web','Wireless Web Work','World Web Wire','Wide World Web'], correct:0,
+        explain:'WWW (World Wide Web) คือระบบเอกสาร Hypertext ที่เชื่อมถึงกันผ่านอินเทอร์เน็ต คิดค้นโดย Tim Berners-Lee ในปี 1989 WWW ≠ อินเทอร์เน็ต (อินเทอร์เน็ตกว้างกว่า)' },
+      { q:'DNS ทำหน้าที่อะไร?', hint:'แปลงชื่อเป็นตัวเลข', answers:['เข้ารหัสข้อมูล','แปลง Domain Name เป็น IP Address','ป้องกันไวรัส','เพิ่มความเร็วอินเทอร์เน็ต'], correct:1,
+        explain:'DNS (Domain Name System) แปลงชื่อเว็บ เช่น google.com ให้เป็น IP Address เช่น 142.250.68.46 คล้ายสมุดโทรศัพท์ของอินเทอร์เน็ต' },
+      { q:'Phishing คือการโจมตีแบบใด?', hint:'การหลอกลวง', answers:['ไวรัสคอมพิวเตอร์','หลอกเอาข้อมูลส่วนตัวผ่านเว็บปลอม','การแฮคระบบ','การขโมยสัญญาณ WiFi'], correct:1,
+        explain:'Phishing คือการหลอกลวงโดยสร้างเว็บไซต์หรืออีเมลปลอมที่ดูเหมือนจริง เพื่อขโมยรหัสผ่านหรือข้อมูลบัตรเครดิต ป้องกันโดยตรวจสอบ URL และ HTTPS เสมอ' },
+      { q:'ข้อใดคือ Protocol ที่ใช้ส่งอีเมล?', hint:'ชื่อย่อ 4 ตัวอักษร', answers:['HTTP','FTP','SMTP','SSH'], correct:2,
+        explain:'SMTP (Simple Mail Transfer Protocol) ใช้ส่งอีเมล ส่วน POP3/IMAP ใช้รับอีเมล FTP ส่งไฟล์ HTTP ส่งหน้าเว็บ SSH เข้าถึงเซิร์ฟเวอร์อย่างปลอดภัย' },
+    ]
+  },
+  {
+    id:3, icon:'🔢', name:'อัลกอริทึมและการคิด', color:'rgba(255,215,0,0.08)',
+    desc:'Flowchart, Algorithm, Decomposition และ Computational Thinking',
+    xpReward:120, requiredLevel:3,
+    questions:[
+      { q:'Algorithm คืออะไร?', hint:'ขั้นตอนวิธี', answers:['ภาษาโปรแกรมมิ่ง','ลำดับขั้นตอนในการแก้ปัญหา','อุปกรณ์คอมพิวเตอร์','ชนิดของข้อมูล'], correct:1,
+        explain:'Algorithm คือชุดขั้นตอนที่ชัดเจน มีลำดับ และสิ้นสุดได้ สำหรับแก้ปัญหา เปรียบเหมือนสูตรอาหาร ต้องมี Input → Process → Output' },
+      { q:'Flowchart ใช้รูปทรงใดสำหรับ "การตัดสินใจ"?', hint:'รูปทรงสี่เหลี่ยม', answers:['สี่เหลี่ยมผืนผ้า','วงรี/Oval','วงกลม','ข้าวหลามตัด/Diamond'], correct:3,
+        explain:'ใน Flowchart รูปข้าวหลามตัด (Diamond) ใช้แทนการตัดสินใจ (Decision) มี Yes/No ออก 2 ทาง สี่เหลี่ยมผืนผ้า = Process, Oval/วงรี = Start/End, ขนาน = Input/Output' },
+      { q:'Decomposition ในการคิดเชิงคำนวณหมายถึงอะไร?', hint:'แบ่งส่วน', answers:['การเขียนโค้ด','การแบ่งปัญหาใหญ่เป็นปัญหาย่อย','การทดสอบโปรแกรม','การออกแบบ UI'], correct:1,
+        explain:'Decomposition คือการแบ่งปัญหาซับซ้อนให้เป็นส่วนย่อยๆ ที่จัดการได้ง่ายขึ้น เป็น 1 ใน 4 ทักษะ Computational Thinking ได้แก่ Decomposition, Pattern Recognition, Abstraction, Algorithm' },
+      { q:'ข้อใดคือโครงสร้างการทำงานแบบ "วนซ้ำ"?', hint:'ทำซ้ำหลายรอบ', answers:['Sequence','Selection','Iteration','Function'], correct:2,
+        explain:'Iteration (การวนซ้ำ) คือการทำงานซ้ำๆ จนกว่าเงื่อนไขจะเป็นจริง เช่น for loop, while loop ส่วน Sequence=ทำตามลำดับ, Selection=เลือกทำ (if/else)' },
+      { q:'Big O Notation O(1) หมายความว่าอะไร?', hint:'ประสิทธิภาพคงที่', answers:['ใช้เวลาขึ้นกับขนาดข้อมูล','ใช้เวลาคงที่ไม่ขึ้นกับข้อมูล','ใช้เวลามากที่สุด','ใช้เวลาน้อยที่สุดเสมอ'], correct:1,
+        explain:'O(1) = Constant Time หมายถึงใช้เวลาคงที่ไม่ว่าข้อมูลจะมีมากแค่ไหน เช่น การเข้าถึง Array ด้วย Index O(n) = เวลาเพิ่มตามขนาดข้อมูล O(n²) = เวลาเพิ่มกำลังสอง' },
+    ]
+  },
+  {
+    id:4, icon:'🐍', name:'การเขียนโปรแกรม', color:'rgba(224,64,251,0.08)',
+    desc:'Python, Variables, Functions, Conditions และ Loops',
+    xpReward:150, requiredLevel:4,
+    questions:[
+      { q:'ข้อใดคือการประกาศตัวแปรใน Python ที่ถูกต้อง?', hint:'Python ไม่ต้องระบุ type', answers:['int x = 5','var x = 5','x = 5','declare x = 5'], correct:2,
+        explain:'Python เป็น Dynamic Typing ไม่ต้องระบุชนิดตัวแปร แค่เขียน x = 5 ก็พอ Python จะรู้เองว่าเป็น int ต่างจาก Java ที่ต้องเขียน int x = 5' },
+      { q:'if x > 0: ในภาษา Python หมายความว่าอะไร?', hint:'เงื่อนไข', answers:['ถ้า x มากกว่า 0 ให้ทำ...','ให้ x เท่ากับ 0','วนซ้ำ x ครั้ง','หยุดถ้า x > 0'], correct:0,
+        explain:'if x > 0: คือ Conditional Statement ถ้า x มีค่ามากกว่า 0 ให้ทำคำสั่งข้างใน Python ใช้ Indentation (ย่อหน้า) แทนวงเล็บ {} ต่างจากภาษาอื่น' },
+      { q:'print() ใน Python ทำอะไร?', hint:'แสดงผล', answers:['รับข้อมูลจากผู้ใช้','แสดงผลออกทางหน้าจอ','คำนวณค่า','สร้างตัวแปร'], correct:1,
+        explain:'print() ใช้แสดงผลออกทางหน้าจอ เช่น print("Hello") จะแสดง Hello ส่วน input() ใช้รับข้อมูลจากผู้ใช้ ทั้งสองเป็น Built-in Function ของ Python' },
+      { q:'For loop ใน Python ข้อใดถูกต้อง?', hint:'วนซ้ำ', answers:['for(i=0;i<5;i++)','for i in range(5):','foreach i in 5:','loop i from 0 to 5:'], correct:1,
+        explain:'for i in range(5): คือ Python syntax สำหรับ for loop วนซ้ำ 5 รอบ (0,1,2,3,4) range(5) สร้างลำดับตัวเลข ต่างจาก Java/C ที่ใช้ for(i=0;i<5;i++)' },
+      { q:'Function ใน Python ประกาศด้วยคำสำคัญอะไร?', hint:'กำหนดฟังก์ชัน', answers:['function','func','def','void'], correct:2,
+        explain:'ใน Python ใช้ def เพื่อประกาศ function เช่น def greet(name): return "Hello " + name ส่วนภาษาอื่น: JavaScript ใช้ function, Java ใช้ void/return type' },
+    ]
+  },
+  {
+    id:5, icon:'🔒', name:'ความปลอดภัยไซเบอร์', color:'rgba(255,82,82,0.08)',
+    desc:'Cybersecurity, Encryption, Password และ Digital Citizenship',
+    xpReward:180, requiredLevel:5,
+    questions:[
+      { q:'Malware คืออะไร?', hint:'ซอฟต์แวร์อันตราย', answers:['โปรแกรมป้องกันไวรัส','ซอฟต์แวร์ที่ออกแบบมาเพื่อทำลายระบบ','ระบบปฏิบัติการ','โปรแกรมอัปเดต'], correct:1,
+        explain:'Malware (Malicious Software) คือซอฟต์แวร์ที่สร้างขึ้นเพื่อทำลายหรือเข้าถึงระบบโดยไม่ได้รับอนุญาต ประกอบด้วย Virus, Worm, Trojan, Ransomware, Spyware' },
+      { q:'Encryption คืออะไร?', hint:'การเข้ารหัส', answers:['การลบข้อมูล','การแปลงข้อมูลให้อ่านไม่ได้โดยไม่มีกุญแจ','การสำรองข้อมูล','การบีบอัดไฟล์'], correct:1,
+        explain:'Encryption คือการแปลงข้อมูลให้อ่านไม่ออกโดยไม่มี Key (กุญแจ) ป้องกันการดักฟัง HTTPS ใช้ SSL/TLS Encryption ในการส่งข้อมูล' },
+      { q:'รหัสผ่านข้อใดปลอดภัยที่สุด?', hint:'ความซับซ้อน', answers:['123456','password','Tr0ub4dor&3!','mybirthday'], correct:2,
+        explain:'Tr0ub4dor&3! ปลอดภัยที่สุดเพราะมี ตัวพิมพ์ใหญ่+เล็ก+ตัวเลข+สัญลักษณ์+ยาวเกิน 8 ตัว รหัสที่ดีควรมีอย่างน้อย 12 ตัว และไม่ควรใช้คำในพจนานุกรม' },
+      { q:'2FA หรือ Two-Factor Authentication คืออะไร?', hint:'ยืนยันตัวตน 2 ขั้น', answers:['รหัสผ่านสองชุด','การยืนยันตัวตน 2 ขั้นตอน','การสแกนใบหน้า','การเข้ารหัสแบบคู่'], correct:1,
+        explain:'2FA คือการยืนยันตัวตน 2 ขั้นตอน เช่น รหัสผ่าน + OTP ทาง SMS ช่วยป้องกันแม้รหัสผ่านถูกขโมย เพราะแฮกเกอร์ต้องการอุปกรณ์ของเราด้วย' },
+      { q:'Digital Footprint คืออะไร?', hint:'ร่องรอยดิจิทัล', answers:['ขนาดไฟล์ดิจิทัล','ร่องรอยที่ทิ้งไว้บนอินเทอร์เน็ต','แบบอักษรดิจิทัล','เซ็นชื่อดิจิทัล'], correct:1,
+        explain:'Digital Footprint คือร่องรอยข้อมูลที่เราทิ้งไว้บนอินเทอร์เน็ต เช่น โพสต์ที่กด Like รูปที่ Upload ประวัติการค้นหา ควรระวังและคิดก่อนโพสต์เสมอ' },
+    ]
+  }
+];
+
+const BADGES = [
+  { icon:'🌟', name:'มือใหม่', desc:'เริ่มต้นการผจญภัย', cond: s => s.totalXP >= 1 },
+  { icon:'🎯', name:'แม่นยำ', desc:'ตอบถูก 10 ข้อติด', cond: s => s.perfectStreak >= 10 },
+  { icon:'⚡', name:'สายฟ้าแลบ', desc:'ตอบภายใน 5 วินาที', cond: s => s.fastAnswer >= 5 },
+  { icon:'🏆', name:'แชมเปี้ยน', desc:'ผ่านทุกโลกได้', cond: s => s.worldsCleared >= 5 },
+  { icon:'🔥', name:'ไฟลุก', desc:'เล่นต่อเนื่อง 3 วัน', cond: s => false },
+  { icon:'🤖', name:'AI Fan', desc:'ขอ AI อธิบาย 20 ครั้ง', cond: s => s.aiUsed >= 20 },
+];
+
+const LEADERBOARD_FAKE = [
+  { name:'น้องมายด์', avatar:'👧', level:8, score:2840 },
+  { name:'พี่บอส', avatar:'👦', level:7, score:2210 },
+  { name:'แก้ว CS', avatar:'🧑‍💻', level:6, score:1990 },
+  { name:'ก้อง Dev', avatar:'🧑', level:5, score:1550 },
+  { name:'ฟ้า Coder', avatar:'👩', level:4, score:1120 },
+];
+
+// ===== STATE =====
+let player = {
+  name: '', level: 1, xp: 0, totalXP: 0,
+  worldScores: {}, perfectStreak: 0, fastAnswer: 0,
+  worldsCleared: 0, aiUsed: 0,
+};
+let quiz = {
+  worldId: null, questions: [], current: 0,
+  correct: 0, timeSpent: [], timerInterval: null,
+  timeLeft: 20, startTime: null, answered: false,
+};
+
+// XP needed per level
+function xpForLevel(lv) { return lv * 100; }
+
+// ===== START =====
+function startGame() {
+  const n = document.getElementById('nameInput').value.trim();
+  if(!n) { showToast('กรอกชื่อก่อนนะ! 😊','error'); return; }
+  player.name = n;
+  loadPlayer();
+  document.getElementById('screen-welcome').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+  document.getElementById('bottomNav').style.display = 'flex';
+  updateHUD();
+  renderWorldMap();
+}
+
+function loadPlayer() {
+  const saved = localStorage.getItem('csquest_' + player.name);
+  if(saved) { const p = JSON.parse(saved); Object.assign(player, p); }
+}
+
+function savePlayer() {
+  localStorage.setItem('csquest_' + player.name, JSON.stringify(player));
+}
+
+// ===== HUD =====
+function updateHUD() {
+  document.getElementById('displayName').textContent = player.name;
+  document.getElementById('levelDisplay').textContent = 'LV ' + player.level;
+  const need = xpForLevel(player.level);
+  const pct = Math.min(100, (player.xp / need) * 100);
+  document.getElementById('xpBar').style.width = pct + '%';
+  document.getElementById('xpText').textContent = player.xp + '/' + need;
+}
+
+function addXP(amount, x, y) {
+  // Float animation
+  const el = document.createElement('div');
+  el.className = 'xp-float';
+  el.textContent = '+' + amount + ' XP';
+  el.style.left = (x || window.innerWidth/2 - 30) + 'px';
+  el.style.top = (y || window.innerHeight/2) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+
+  player.xp += amount;
+  player.totalXP += amount;
+  const need = xpForLevel(player.level);
+  if(player.xp >= need) {
+    player.xp -= need;
+    player.level++;
+    showLevelUp();
+  }
+  updateHUD();
+  savePlayer();
+}
+
+function showLevelUp() {
+  const b = document.getElementById('levelupBanner');
+  document.getElementById('levelupText').textContent = 'LEVEL ' + player.level;
+  b.classList.add('show');
+  setTimeout(() => b.classList.remove('show'), 2500);
+}
+
+// ===== WORLD MAP =====
+function renderWorldMap() {
+  const grid = document.getElementById('worldsGrid');
+  grid.innerHTML = '';
+  WORLDS.forEach(w => {
+    const unlocked = player.level >= w.requiredLevel;
+    const score = player.worldScores[w.id] || null;
+    const stars = score ? (score >= 90?3:score>=70?2:1) : 0;
+    const div = document.createElement('div');
+    div.className = 'world-card' + (unlocked?'':' locked');
+    div.style.setProperty('--world-color', w.color);
+    div.innerHTML = `
+      ${!unlocked ? '<span class="lock-icon">🔒</span>' : ''}
+      <div class="world-icon">${w.icon}</div>
+      <div class="world-name">${w.name}</div>
+      <div class="world-desc">${w.desc}</div>
+      <div class="world-meta">
+        <div class="world-questions">📝 ${w.questions.length} ข้อ</div>
+        <div class="world-stars">${[1,2,3].map(i=>`<span class="world-star ${i<=stars?'filled':'empty'}">★</span>`).join('')}</div>
+        <span class="xp-reward">+${w.xpReward} XP</span>
+      </div>
+      ${!unlocked ? `<div style="margin-top:10px;font-size:12px;color:var(--text2)">ต้องการ Level ${w.requiredLevel}</div>` : ''}
+    `;
+    if(unlocked) div.onclick = () => startQuiz(w.id);
+    grid.appendChild(div);
+  });
+}
+
+// ===== QUIZ =====
+function startQuiz(worldId) {
+  const world = WORLDS.find(w => w.id === worldId);
+  quiz.worldId = worldId;
+  quiz.questions = [...world.questions].sort(() => Math.random()-0.5).slice(0, Math.min(world.questions.length, 8));
+  quiz.current = 0;
+  quiz.correct = 0;
+  quiz.timeSpent = [];
+  quiz.answered = false;
+
+  document.getElementById('quizWorldIcon').textContent = world.icon;
+  document.getElementById('quizWorldName').textContent = world.name;
+  showPage('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quiz.questions[quiz.current];
+  const total = quiz.questions.length;
+  quiz.answered = false;
+
+  document.getElementById('qNum').textContent = `ข้อ ${quiz.current+1} / ${total}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('qHint').textContent = q.hint ? `💡 ${q.hint}` : '';
+
+  // Dots
+  const dots = document.getElementById('qDots');
+  dots.innerHTML = '';
+  quiz.questions.forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'q-dot ' + (i < quiz.current ? 'done' : i === quiz.current ? 'current' : '');
+    dots.appendChild(d);
+  });
+
+  // Answers
+  const grid = document.getElementById('answersGrid');
+  grid.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  // Shuffle answers
+  const shuffled = q.answers.map((a,i) => ({text:a, origIdx:i})).sort(()=>Math.random()-0.5);
+  const correctShuffled = shuffled.findIndex(a => a.origIdx === q.correct);
+  quiz.shuffledCorrect = correctShuffled;
+
+  shuffled.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'ans-btn';
+    btn.innerHTML = `<span class="ans-letter">${letters[i]}</span>${ans.text}`;
+    btn.onclick = () => checkAnswer(i, btn, q, correctShuffled);
+    grid.appendChild(btn);
+  });
+
+  // Reset state
+  const qCard = document.getElementById('questionCard');
+  qCard.className = 'question-card';
+  document.getElementById('aiExplain').className = 'ai-explain';
+  document.getElementById('nextBtn').disabled = true;
+
+  // Timer
+  startTimer();
+  quiz.startTime = Date.now();
+}
+
+function startTimer() {
+  clearInterval(quiz.timerInterval);
+  quiz.timeLeft = 20;
+  updateTimer(20);
+  quiz.timerInterval = setInterval(() => {
+    quiz.timeLeft--;
+    updateTimer(quiz.timeLeft);
+    if(quiz.timeLeft <= 0) {
+      clearInterval(quiz.timerInterval);
+      if(!quiz.answered) timeOut();
+    }
+  }, 1000);
+}
+
+function updateTimer(t) {
+  document.getElementById('timerNum').textContent = t;
+  const circle = document.getElementById('timerCircle');
+  const pct = t / 20;
+  circle.style.strokeDashoffset = 138.2 * (1 - pct);
+  if(t <= 5) { circle.style.stroke = 'var(--red)'; document.getElementById('timerNum').style.color = 'var(--red)'; }
+  else { circle.style.stroke = 'var(--cyan)'; document.getElementById('timerNum').style.color = 'var(--cyan)'; }
+}
+
+function timeOut() {
+  if(quiz.answered) return;
+  quiz.answered = true;
+  quiz.timeSpent.push(20);
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach((b,i) => {
+    b.disabled = true;
+    if(i === quiz.shuffledCorrect) b.classList.add('correct');
+  });
+  document.getElementById('questionCard').classList.add('wrong');
+  showToast('หมดเวลา! ⏰','error');
+  document.getElementById('nextBtn').disabled = false;
+  showAIExplain(quiz.questions[quiz.current]);
+}
+
+function checkAnswer(idx, btn, q, correctIdx) {
+  if(quiz.answered) return;
+  quiz.answered = true;
+  clearInterval(quiz.timerInterval);
+
+  const timeTaken = (Date.now() - quiz.startTime) / 1000;
+  quiz.timeSpent.push(timeTaken);
+
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if(idx === correctIdx) {
+    btn.classList.add('correct');
+    document.getElementById('questionCard').classList.add('correct');
+    quiz.correct++;
+    player.perfectStreak = (player.perfectStreak || 0) + 1;
+    if(timeTaken < 5) player.fastAnswer = (player.fastAnswer || 0) + 1;
+    showToast('ถูกต้อง! 🎉', 'success');
+    const rect = btn.getBoundingClientRect();
+    addXP(10, rect.left, rect.top);
+  } else {
+    btn.classList.add('wrong');
+    btns[correctIdx].classList.add('correct');
+    document.getElementById('questionCard').classList.add('wrong');
+    player.perfectStreak = 0;
+    showToast('ผิด! ลองดูคำอธิบายนะ 🤔', 'error');
+  }
+
+  document.getElementById('nextBtn').disabled = false;
+  showAIExplain(q);
+}
+
+async function showAIExplain(q) {
+  const box = document.getElementById('aiExplain');
+  const textEl = document.getElementById('aiText');
+  box.className = 'ai-explain show';
+  textEl.innerHTML = '<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div><span style="margin-left:4px">AI กำลังอธิบาย...</span></div>';
+  player.aiUsed = (player.aiUsed||0) + 1;
+
+  // Simulate streaming with built-in explanation first, then try API
+  const explain = q.explain || 'ไม่มีคำอธิบายสำหรับข้อนี้';
+  
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:300,
+        messages:[{
+          role:'user',
+          content:`คุณเป็นครูสอนวิทยาการคำนวณ ช่วยอธิบายคำตอบข้อนี้ให้นักเรียนมัธยมเข้าใจ (ภาษาไทย สั้นๆ กระชับ ไม่เกิน 3 ประโยค):
+คำถาม: ${q.q}
+คำตอบที่ถูก: ${q.answers[q.correct]}
+คำอธิบายเบื้องต้น: ${explain}`
+        }]
+      })
+    });
+    const data = await res.json();
+    if(data.content?.[0]?.text) {
+      typeWriter(textEl, data.content[0].text);
+    } else {
+      typeWriter(textEl, explain);
+    }
+  } catch(e) {
+    typeWriter(textEl, explain);
+  }
+}
+
+function typeWriter(el, text, i=0) {
+  if(i===0) el.textContent = '';
+  if(i < text.length) {
+    el.textContent += text[i];
+    setTimeout(() => typeWriter(el, text, i+1), 18);
+  }
+}
+
+function nextQuestion() {
+  quiz.current++;
+  if(quiz.current >= quiz.questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  const total = quiz.questions.length;
+  const score = Math.round((quiz.correct / total) * 100);
+  const avgTime = quiz.timeSpent.length ? Math.round(quiz.timeSpent.reduce((a,b)=>a+b,0)/quiz.timeSpent.length) : 0;
+  const world = WORLDS.find(w => w.id === quiz.worldId);
+  const stars = score >= 90?3:score>=70?2:1;
+  const xpEarned = Math.round(world.xpReward * (score/100));
+
+  // Save score
+  player.worldScores[quiz.worldId] = score;
+  if(score >= 70) player.worldsCleared = Object.values(player.worldScores).filter(s=>s>=70).length;
+  addXP(xpEarned);
+  savePlayer();
+
+  // Update result UI
+  document.getElementById('rScore').textContent = quiz.correct + '/' + total;
+  document.getElementById('rXP').textContent = '+' + xpEarned;
+  document.getElementById('rTime').textContent = avgTime + 's';
+  document.getElementById('rAccuracy').textContent = score + '%';
+
+  const icons = score>=90?'🏆':score>=70?'🎯':'💪';
+  const titles = score>=90?'ยอดเยี่ยมมาก!':score>=70?'ผ่านฉลุย!':'พยายามต่อไป!';
+  document.getElementById('resultIcon').textContent = icons;
+  document.getElementById('resultTitle').textContent = titles;
+  document.getElementById('resultSub').textContent = `ตอบถูก ${quiz.correct}/${total} ข้อ • ได้ ${stars} ดาว`;
+
+  const starsEl = document.getElementById('resultStars');
+  starsEl.innerHTML = '';
+  [1,2,3].forEach((i,idx) => {
+    const s = document.createElement('div');
+    s.className = 'star-big ' + (i<=stars?'earned':'empty');
+    s.textContent = '★';
+    if(i<=stars) s.style.animationDelay = (idx*0.2) + 's';
+    starsEl.appendChild(s);
+  });
+
+  showPage('result');
+}
+
+function retryWorld() { startQuiz(quiz.worldId); }
+function goToMap() {
+  renderWorldMap();
+  showPage('map');
+  document.querySelectorAll('.bnav-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+}
+
+// ===== PROGRESS PAGE =====
+function renderProgress() {
+  const ov = document.getElementById('progressOverview');
+  const totalQ = WORLDS.reduce((a,w)=>a+w.questions.length,0);
+  const doneWorlds = Object.keys(player.worldScores).length;
+  ov.innerHTML = `
+    <div class="prog-card"><div class="pc-label">⭐ Level</div><div class="pc-val" style="color:var(--gold)">${player.level}</div><div class="pc-sub">XP: ${player.xp} / ${xpForLevel(player.level)}</div></div>
+    <div class="prog-card"><div class="pc-label">🏅 XP รวม</div><div class="pc-val" style="color:var(--cyan)">${player.totalXP}</div><div class="pc-sub">สะสมทั้งหมด</div></div>
+    <div class="prog-card"><div class="pc-label">🌐 โลกที่ผ่าน</div><div class="pc-val" style="color:var(--green)">${doneWorlds} / ${WORLDS.length}</div><div class="pc-sub">ได้คะแนน</div></div>
+    <div class="prog-card"><div class="pc-label">🎯 ความแม่น</div><div class="pc-val" style="color:var(--purple)">${calcAccuracy()}%</div><div class="pc-sub">เฉลี่ยทุกด่าน</div></div>
+  `;
+
+  const sb = document.getElementById('skillBars');
+  const colors = ['var(--cyan)','var(--green)','var(--gold)','var(--purple)','var(--red)'];
+  sb.innerHTML = WORLDS.map((w,i) => {
+    const s = player.worldScores[w.id] || 0;
+    return `<div class="skill-bar-item">
+      <div class="skill-bar-top"><span>${w.icon} ${w.name}</span><span class="skill-bar-pct">${s}%</span></div>
+      <div class="skill-bar-track"><div class="skill-bar-fill" style="width:${s}%;background:${colors[i]}"></div></div>
+    </div>`;
+  }).join('');
+
+  const bg = document.getElementById('badgeGrid');
+  bg.innerHTML = BADGES.map(b => {
+    const unlocked = b.cond(player);
+    return `<div class="badge-card ${unlocked?'unlocked':'locked'}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function calcAccuracy() {
+  const scores = Object.values(player.worldScores);
+  if(!scores.length) return 0;
+  return Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+}
+
+// ===== LEADERBOARD =====
+function renderLeaderboard() {
+  const myScore = player.totalXP;
+  const myLevel = player.level;
+  let all = [...LEADERBOARD_FAKE, { name:player.name, avatar:'🎮', level:myLevel, score:myScore, isMe:true }];
+  all.sort((a,b)=>b.score-a.score);
+
+  const list = document.getElementById('lbList');
+  list.innerHTML = all.map((p,i) => {
+    const rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'';
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    return `<div class="lb-item ${p.isMe?'me':''}">
+      <div class="lb-rank ${rankClass}">${medal}</div>
+      <div class="lb-avatar">${p.avatar}</div>
+      <div class="lb-info">
+        <div class="lb-name">${p.name}${p.isMe?'<span class="lb-me-tag">คุณ</span>':''}</div>
+        <div class="lb-level">Level ${p.level}</div>
+      </div>
+      <div class="lb-score">${p.score.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== PAGE / SCREEN =====
+function showPage(name, navBtn) {
+  document.querySelectorAll('.page').forEach(p => p.style.display='none');
+  const pg = document.getElementById('page-'+name);
+  if(pg) { pg.style.display='block'; pg.style.animation='fadeUp 0.3s ease'; }
+
+  if(navBtn) {
+    document.querySelectorAll('.bnav-btn').forEach(b=>b.classList.remove('active'));
+    navBtn.classList.add('active');
+  }
+
+  // Lazy render
+  if(name==='progress') renderProgress();
+  if(name==='leaderboard') renderLeaderboard();
+  if(name==='map') renderWorldMap();
+
+  // Hide bottom nav on quiz/result
+  document.getElementById('bottomNav').style.display = (name==='quiz'||name==='result') ? 'none' : 'flex';
+}
+
+// ===== TOAST =====
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+
+
+// Enter key to start
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if(e.key==='Enter') startGame();
+});
+
+// ===== SENSOR =====
+let shakeScore = 0;
+let lastAccel = {x:0,y:0,z:0};
+let micStream = null, micAnalyser = null, micRunning = false, micAnimFrame = null;
+let micHistory = new Array(60).fill(0);
+
+function initSensors() {
+  // Accelerometer / DeviceMotion
+  if(window.DeviceMotionEvent) {
+    document.getElementById('accelStatus').textContent = 'พร้อม';
+    document.getElementById('accelStatus').classList.add('active');
+    document.getElementById('orientStatus').textContent = 'พร้อม';
+    document.getElementById('orientStatus').classList.add('active');
+
+    const startMotion = () => {
+      window.addEventListener('devicemotion', onDeviceMotion);
+      window.addEventListener('deviceorientation', onDeviceOrientation);
+    };
+
+    if(typeof DeviceMotionEvent.requestPermission === 'function') {
+      // iOS 13+
+      document.getElementById('shakeZone').onclick = () => {
+        DeviceMotionEvent.requestPermission().then(s => {
+          if(s === 'granted') { startMotion(); showToast('เปิด Sensor แล้ว! ✅','success'); }
+        }).catch(()=>{});
+        DeviceOrientationEvent.requestPermission().then(()=>{}).catch(()=>{});
+        simulateShake(); // also allow click simulate
+      };
+    } else {
+      startMotion();
+      document.getElementById('shakeZone').onclick = simulateShake;
+    }
+  } else {
+    document.getElementById('accelStatus').textContent = 'ไม่รองรับ';
+    document.getElementById('orientStatus').textContent = 'ไม่รองรับ';
+    document.getElementById('shakeZone').onclick = simulateShake;
+  }
+}
+
+function onDeviceMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if(!a) return;
+  const x = a.x||0, y = a.y||0, z = a.z||0;
+  document.getElementById('accelX').textContent = x.toFixed(2);
+  document.getElementById('accelY').textContent = y.toFixed(2);
+  document.getElementById('accelZ').textContent = z.toFixed(2);
+  const force = Math.sqrt(x*x+y*y+z*z);
+  document.getElementById('accelForce').textContent = force.toFixed(2);
+
+  const delta = Math.abs(x-lastAccel.x)+Math.abs(y-lastAccel.y)+Math.abs(z-lastAccel.z);
+  lastAccel = {x,y,z};
+  if(delta > 20) detectShake();
+}
+
+function onDeviceOrientation(e) {
+  const alpha = (e.alpha||0).toFixed(1);
+  const beta  = (e.beta||0).toFixed(1);
+  const gamma = (e.gamma||0).toFixed(1);
+  document.getElementById('orientAlpha').textContent = alpha + '°';
+  document.getElementById('orientBeta').textContent  = beta  + '°';
+  document.getElementById('orientGamma').textContent = gamma + '°';
+  // Move dot
+  const bClamped = Math.max(-45, Math.min(45, e.beta||0));
+  const gClamped = Math.max(-45, Math.min(45, e.gamma||0));
+  const box = document.getElementById('tiltBox');
+  const bw = box.offsetWidth, bh = box.offsetHeight;
+  const dotX = (gClamped/45)*0.45*bw + bw/2;
+  const dotY = (bClamped/45)*0.45*bh + bh/2;
+  const dot = document.getElementById('tiltDot');
+  dot.style.left = dotX + 'px'; dot.style.top = dotY + 'px';
+  dot.style.transform = 'translate(-50%,-50%)';
+}
+
+function simulateShake() {
+  // Simulate when no real sensor or clicked
+  document.getElementById('accelX').textContent = (Math.random()*20-10).toFixed(2);
+  document.getElementById('accelY').textContent = (Math.random()*20-10).toFixed(2);
+  document.getElementById('accelZ').textContent = (Math.random()*20-10).toFixed(2);
+  document.getElementById('accelForce').textContent = (15+Math.random()*10).toFixed(2);
+  detectShake();
+}
+
+function detectShake() {
+  shakeScore = Math.min(20, shakeScore+1);
+  document.getElementById('shakeScore').textContent = shakeScore;
+  const zone = document.getElementById('shakeZone');
+  zone.classList.add('boom');
+  setTimeout(()=>zone.classList.remove('boom'),300);
+  const msgs = ['💥 เขย่าแรงดี!','⚡ ไปต่อ!','🔥 เข้มข้น!','💪 แรงมาก!','🎯 โดน!'];
+  document.getElementById('shakeText').textContent = msgs[Math.floor(Math.random()*msgs.length)];
+  if(shakeScore >= 20) {
+    showToast('🏆 ผ่าน Shake Challenge! +20 XP','success');
+    addXP(20);
+    shakeScore = 0;
+    document.getElementById('shakeScore').textContent = '0';
+    document.getElementById('shakeText').textContent = '📱 เขย่าอุปกรณ์หรือคลิกที่นี่!';
+  }
+}
+
+async function toggleMic() {
+  const btn = document.getElementById('micBtn');
+  if(micRunning) {
+    stopMic(); btn.textContent = 'เปิดไมค์'; micRunning = false; return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({audio:true, video:false});
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(micStream);
+    micAnalyser = ctx.createAnalyser();
+    micAnalyser.fftSize = 256;
+    src.connect(micAnalyser);
+    micRunning = true;
+    btn.textContent = 'ปิดไมค์';
+    document.getElementById('micBars').innerHTML = '';
+    for(let i=0;i<60;i++){const b=document.createElement('div');b.className='mic-bar-item';b.style.height='2px';document.getElementById('micBars').appendChild(b);}
+    drawMic();
+    showToast('🎙️ เปิดไมค์แล้ว!','success');
+  } catch(e) {
+    showToast('ไม่สามารถเปิดไมค์ได้ — โปรดอนุญาตใน Browser','error');
+  }
+}
+
+function stopMic() {
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  cancelAnimationFrame(micAnimFrame);
+  micRunning = false;
+  const bars = document.getElementById('micBars');
+  bars.innerHTML = '<div style="font-size:13px;color:var(--text2);text-align:center;padding:20px">กด "เปิดไมค์" แล้วพูดหรือส่งเสียง</div>';
+  document.getElementById('micLevelBar').style.width = '0%';
+  document.getElementById('micDb').textContent = '— dB';
+}
+
+function drawMic() {
+  if(!micRunning) return;
+  micAnimFrame = requestAnimationFrame(drawMic);
+  const data = new Uint8Array(micAnalyser.frequencyBinCount);
+  micAnalyser.getByteFrequencyData(data);
+  const avg = data.reduce((a,b)=>a+b,0)/data.length;
+  const pct = Math.min(100, (avg/128)*100);
+  const db = avg > 0 ? Math.round(20*Math.log10(avg/128)) : -60;
+  micHistory.push(pct); micHistory.shift();
+  const barEls = document.querySelectorAll('.mic-bar-item');
+  barEls.forEach((b,i) => {
+    const h = Math.max(2, micHistory[i]*0.65);
+    b.style.height = h + 'px';
+    const hue = 180 - h*1.5;
+    b.style.background = `hsl(${hue},100%,60%)`;
+  });
+  document.getElementById('micLevelBar').style.width = pct + '%';
+  document.getElementById('micDb').textContent = (db >= 0 ? '+' : '') + db + ' dB';
+}
+
+function getLocation() {
+  const btn = document.getElementById('geoBtn');
+  btn.textContent = 'กำลังหา...';
+  btn.disabled = true;
+  if(!navigator.geolocation) {
+    showToast('Browser ไม่รองรับ GPS','error'); btn.textContent = 'ขอตำแหน่ง'; btn.disabled=false; return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById('geoLat').textContent = pos.coords.latitude.toFixed(6);
+    document.getElementById('geoLng').textContent = pos.coords.longitude.toFixed(6);
+    document.getElementById('geoAcc').textContent = Math.round(pos.coords.accuracy) + ' m';
+    btn.textContent = 'รีเฟรช'; btn.disabled=false;
+    showToast('📍 พบตำแหน่งแล้ว!','success');
+  }, err => {
+    showToast('ไม่ได้รับอนุญาต GPS — ' + err.message,'error');
+    btn.textContent = 'ขอตำแหน่ง'; btn.disabled=false;
+  });
+}
+
+// ===== FEEDBACK =====
+let fbRating = 0, fbDiff = 0;
+const DIFF_LABELS = {1:'😊 ง่ายมาก', 2:'🙂 พอดี', 3:'😤 ยาก', 4:'😵 ยากมาก'};
+const RATING_LABELS = {1:'แย่มาก',2:'พอใช้',3:'ปานกลาง',4:'ดี',5:'ยอดเยี่ยม!'};
+const LIKE_LABELS = {quiz:'Quiz ท้าทาย',ai:'AI อธิบายดี',level:'Level/XP สนุก',design:'ดีไซน์สวย',sensor:'Sensor น่าสนใจ',lb:'Leaderboard กระตุ้น'};
+
+function setRating(v) {
+  fbRating = v;
+  document.querySelectorAll('.fb-star').forEach((s,i) => s.classList.toggle('lit', i<v));
+  document.getElementById('fbRatingLabel').textContent = RATING_LABELS[v] || '';
+}
+
+function setDiff(v) {
+  fbDiff = v;
+  document.querySelectorAll('.fb-diff-btn').forEach(b => b.classList.toggle('selected', parseInt(b.dataset.v)===v));
+}
+
+function submitFeedback() {
+  const name = document.getElementById('fbName').value.trim();
+  if(!name) { showToast('ใส่ชื่อผู้ทดสอบก่อน!','error'); return; }
+  if(!fbRating) { showToast('ให้คะแนนความพึงพอใจด้วย!','error'); return; }
+  const likes = [...document.querySelectorAll('#fbLikes input:checked')].map(c=>c.value);
+  const comment = document.getElementById('fbComment').value.trim();
+  const entry = { name, rating:fbRating, diff:fbDiff||2, likes, comment, time:Date.now(), world: Object.keys(player.worldScores).length };
+  const all = getFeedbacks();
+  all.push(entry);
+  localStorage.setItem('csquest_feedback', JSON.stringify(all));
+  // Reset form
+  document.getElementById('fbName').value='';
+  document.getElementById('fbComment').value='';
+  fbRating=0; fbDiff=0;
+  document.querySelectorAll('.fb-star').forEach(s=>s.classList.remove('lit'));
+  document.querySelectorAll('#fbLikes input').forEach(c=>c.checked=false);
+  document.querySelectorAll('.fb-diff-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('fbRatingLabel').textContent='เลือกคะแนน';
+  showToast('✅ บันทึก Feedback แล้ว!','success');
+  renderFeedbackReport();
+}
+
+function getFeedbacks() {
+  try { return JSON.parse(localStorage.getItem('csquest_feedback')||'[]'); } catch(e){ return []; }
+}
+
+function clearFeedback() {
+  if(!confirm('ลบ Feedback ทั้งหมด?')) return;
+  localStorage.removeItem('csquest_feedback');
+  renderFeedbackReport();
+}
+
+function renderFeedbackReport() {
+  const all = getFeedbacks();
+  const count = all.length;
+  document.getElementById('fbCount').textContent = count + ' / 5 คน';
+
+  const sum = document.getElementById('fbReportSummary');
+  if(!count) {
+    sum.innerHTML = '<div class="fb-empty">📭 ยังไม่มี Feedback<br><span style="font-size:12px">กรอกแบบฟอร์มด้านบนเพื่อเริ่มเก็บข้อมูล</span></div>';
+    document.getElementById('fbEntries').innerHTML=''; return;
+  }
+  const avgRating = (all.reduce((a,b)=>a+b.rating,0)/count).toFixed(1);
+  const likeCounts = {};
+  all.forEach(e => e.likes.forEach(l=>{ likeCounts[l]=(likeCounts[l]||0)+1; }));
+  const topLike = Object.entries(likeCounts).sort((a,b)=>b[1]-a[1])[0];
+
+  sum.innerHTML = `
+    <div class="fb-summary-grid">
+      <div class="fb-summary-stat"><div class="fb-summary-num" style="color:var(--gold)">${avgRating}</div><div class="fb-summary-label">⭐ คะแนนเฉลี่ย</div></div>
+      <div class="fb-summary-stat"><div class="fb-summary-num" style="color:var(--cyan)">${count}</div><div class="fb-summary-label">👤 ผู้ทดสอบ</div></div>
+      <div class="fb-summary-stat"><div class="fb-summary-num" style="color:var(--green)">${topLike?LIKE_LABELS[topLike[0]]:'—'}</div><div class="fb-summary-label">❤️ ชอบมากสุด</div></div>
+    </div>
+    <div class="fb-progress-row">
+      <div class="fb-progress-label"><span>ความคืบหน้าการทดสอบ</span><span style="color:var(--cyan)">${count}/5 คน</span></div>
+      <div class="fb-progress-track"><div class="fb-progress-fill" style="width:${Math.min(100,count/5*100)}%"></div></div>
+    </div>
+    ${['quiz','ai','level','design','sensor','lb'].map(k=>`
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-top:6px">
+        <span>${LIKE_LABELS[k]}</span>
+        <span style="color:var(--cyan)">${likeCounts[k]||0} / ${count}</span>
+      </div>
+    `).join('')}
+    <div class="fb-goal-bar">
+      <span class="fb-goal-text">🎯 เป้าหมายโจทย์: ทดสอบ 5 คน ${count>=5?'<strong style="color:var(--green)">✅ ผ่านแล้ว!</strong>':'(ยังเหลืออีก '+(5-count)+' คน)'}</span>
+      <span class="fb-goal-pct">${Math.min(100,Math.round(count/5*100))}%</span>
+    </div>
+  `;
+
+  const entries = document.getElementById('fbEntries');
+  entries.innerHTML = [...all].reverse().map((e,i) => `
+    <div class="fb-entry">
+      <div class="fb-entry-header">
+        <div class="fb-entry-name">${e.name}</div>
+        <div class="fb-entry-stars">${'★'.repeat(e.rating)}${'☆'.repeat(5-e.rating)}</div>
+        <div class="fb-entry-diff">${DIFF_LABELS[e.diff]||'—'}</div>
+      </div>
+      ${e.likes.length ? `<div class="fb-entry-likes">${e.likes.map(l=>`<span class="fb-like-tag">${LIKE_LABELS[l]||l}</span>`).join('')}</div>` : ''}
+      ${e.comment ? `<div class="fb-entry-comment">💬 ${e.comment}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// Init sensors when sensor page opens — hook into showPage
+const _origShowPage = showPage;
+showPage = function(name, navBtn) {
+  _origShowPage(name, navBtn);
+  if(name==='sensor') initSensors();
+  if(name==='feedback') renderFeedbackReport();
+};
+</script>
+</body>
+</html>
